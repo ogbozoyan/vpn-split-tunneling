@@ -1,0 +1,7 @@
+.DS_Store
+baseline.txt
+vpn-report.txt
+*.pcap
+*.pcapng
+*.log
+.env
