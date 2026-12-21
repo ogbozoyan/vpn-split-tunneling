@@ -1,21 +1,38 @@
+[Русский](../README.md) · **English**
+
 # VPN Split Tunneling — RU Direct
-
-[Русский](../ru/README.md) · **English** · [Choose a language](../README.md)
-
-Connect directly to Russian services and local devices. Send other traffic through your selected VPN server by default. This is called **split tunneling**[^split]. A video stream that goes directly to your device, for example, uses no data from your VPN allowance.
 
 ## Contents
 
-1. [Quick start](#quick-start) · [Import by client](docs/import.md) · [Happ](docs/import.md#happ) · [V2Box](docs/import.md#v2box) · [v2rayN](docs/import.md#v2rayn) · [v2rayNG](docs/import.md#v2rayng)
-2. [How routing works](#how-routing-works) · [Direct, Proxy and Block](#routing-rules)
-3. [Manual setup](#manual-setup) · [Geo databases](#geo-databases) · [DNS](#split-dns) · [Performance](#performance)
-4. [Verify routing](#verify-routing) · [Before connecting](#before-connecting) · [After connecting](#after-connecting) · [Mac Terminal](docs/diagnostics/macos.md)
-5. [Troubleshooting](#troubleshooting) · [Limitations](#limitations)
-6. [Reference](#reference) · [Glossary](#glossary) · [Documentation](#documentation)
+1. [Overview](#overview)
+2. [Quick start](#quick-start)
+   - [General setup](#general-setup)
+   - [Client presets](#client-presets)
+3. [How and why split tunneling works](#how-and-why-split-tunneling-works)
+4. [Verify routing](#verify-routing)
+   - [Step-by-step browser checks](#step-by-step-browser-checks)
+   - [Ready-to-run scripts](#ready-to-run-scripts)
+5. [Reference](#reference)
+
+## Overview
+
+**RU Direct** connects to listed Russian services and local devices directly through your network. Other connections use your selected VPN server by default. For example, a video stream that goes direct uses none of your VPN data allowance.
 
 ## Quick start
 
-Back up your current rules and select your app. You need your own VPN server or subscription. The same routing files work with either language version of this guide.
+Back up your current rules. You need a server or an active subscription. If your app has a [preset](#client-presets), skip to the import instructions.
+
+### General setup
+
+1. Open routing settings and enable rule-based routing. Set **Proxy** as the default for unmatched connections. In Happ, turn on **Global Proxy**.
+2. Update the [geo databases](#geo-databases). For clients that support Xray syntax, create two independent **Direct** rules. Use `geosite:category-ru` and `geosite:private` for domains, and `geoip:ru` and `geoip:private` for IPs. Either rule can match.
+3. Leave the **Block** and **Proxy** exception lists empty. If available, set **Domain Strategy** to `IPIfNonMatch`.
+4. If the client supports [split DNS](#split-dns), choose Yandex for Direct and Cloudflare for Proxy. Check the URL and IP pairs in the table.
+5. Save and select the profile, reconnect to your server and [verify both routes](#verify-routing).
+
+### Client presets
+
+Select the app name for instructions. For clipboard import, copy the entire contents of the linked file.
 
 | App and instructions | What to import | QR code |
 |---|---|---|
@@ -48,7 +65,9 @@ After import, check that Proxy is the default outbound and reconnect. [Yandex](h
 
 </details>
 
-## How routing works
+## How and why split tunneling works
+
+Split tunneling[^split] lets the client choose a route for each connection. For example, Yandex matches a Direct rule and sees your ISP address. If ipify matches no rules, it uses the default Proxy route and sees the VPN server’s IP address.
 
 ```mermaid
 flowchart TD
@@ -62,7 +81,7 @@ flowchart TD
     G -->|No| P
 ```
 
-This simplified diagram shows how the client evaluates rules locally. Block → Proxy → Direct sets the order of precedence. When the Block and Proxy lists are empty, changing their order has no effect.
+**Block → Proxy → Direct** sets the order in which the client checks rules locally. The first matching group determines the route. Checking a Proxy rule sends no traffic to the VPN server. When Block and Proxy are empty, their order has no effect.
 
 | Destination | Expected route |
 |---|---|
@@ -71,6 +90,64 @@ This simplified diagram shows how the client evaluates rules locally. Block → 
 | GitHub, ChatGPT, YouTube and other sites | Proxy unless a Direct rule matches |
 
 An app can use several servers. Check sign-in, API calls and video streams separately.
+
+## Verify routing
+
+### Step-by-step browser checks
+
+1. **Disconnect the VPN.** Open [Yandex Internetometer](https://yandex.ru/internet/) and [ipify](https://api.ipify.org/). Note the address each site shows. Compare IPv4 with IPv4 and IPv6 with IPv6.
+2. **Connect the VPN.** Choose a server abroad and stay on the same network. Reopen [Yandex](https://yandex.ru/internet/). If your ISP address is stable, it should stay the same.
+3. **Check the VPN exit.** Reload [ipify](https://api.ipify.org/). Expect the VPN exit IP. Cross-check with [IPinfo](https://ipinfo.io/) or [2ip.io](https://2ip.io/). Compare addresses because city estimates can be inaccurate.
+4. **Switch to a server with a different exit IP.** Repeat steps 2 and 3. The address on Yandex should stay the same while the address on ipify changes.
+5. **Test the services you use.** Open a banking app, a government service and your home router. If a route is unclear, look up the hostname and outbound in your client logs. See the [profile checklist](#profile-checklist) and [troubleshooting table](#troubleshooting) if needed.
+
+**Example of a successful test.** Yandex shows your regular ISP address and 2ip.io shows the VPN exit in Berlin. If 2ip.ru redirects to 2ip.io, the client makes a new routing decision for the new hostname.
+
+<details>
+<summary>Additional checks for DNS, WebRTC, IPv6 and data usage</summary>
+
+| Test | Expected result |
+|---|---|
+| [DNS Leak Test](https://www.dnsleaktest.com/) → Extended test, [BrowserLeaks DNS](https://browserleaks.com/dns) | Cloudflare for these lookups. Multiple addresses from one operator are normal |
+| [Cloudflare Help](https://1.1.1.1/help) | DoH should show Yes when using Cloudflare for Remote DNS |
+| [IPLeak](https://ipleak.net/), [WebRTC](https://browserleaks.com/webrtc) | WebRTC on a proxied site should not show your ISP’s public address |
+| [IPv6](https://test-ipv6.com/) | A VPN IPv6 address or no IPv6 connectivity. A score of 0/10 alone does not establish a leak |
+
+- [ ] Switch between Wi-Fi and mobile data. Compare each network against its own baseline.
+- [ ] Record VPN usage on the server before and after ten minutes of Russian video. Repeat with a proxied stream of the same quality. Allow time for the counter to update.
+- [ ] If the client logs routing and DNS decisions, check the relevant domains and resolvers. Restore the normal log level afterwards.
+
+A successful Cloudflare test only covers the tested queries. Look for Yandex in the client’s DNS logs for direct destinations. A website sees the connection’s public IP, which does not identify the DNS resolver.
+
+</details>
+
+### Ready-to-run scripts
+
+**Quick IPv4 check for macOS and Linux.** Run this in a terminal with the VPN off, then again with the VPN in TUN mode. The first line should keep your ISP address and the second should show the VPN exit.
+
+```bash
+curl -q -4fsS --max-time 10 https://internet-lab.ru/ip -w '\n'
+curl -q -4fsS --max-time 10 https://api.ipify.org -w '\n'
+```
+
+**Full macOS report.** Review [vpn-check.sh](../scripts/macos/vpn-check.sh), download the project and run the first command from its root with the VPN off.
+
+```bash
+bash scripts/macos/vpn-check.sh --lang en 2>&1 | tee baseline.txt
+```
+
+Connect in TUN mode and compare the reports.
+
+```bash
+bash scripts/macos/vpn-check.sh --lang en 2>&1 | tee vpn-report.txt
+diff -u baseline.txt vpn-report.txt
+```
+
+In the `diff` output, lines with `-` show the baseline and lines with `+` show the VPN run. If you only use a system proxy, `curl` may bypass it. These scripts contact external sites. Redact IP addresses before sharing reports. [Read the results and check DNS on macOS](docs/diagnostics/macos.md).
+
+## Reference
+
+[Routing rules](#routing-rules) · [Profile settings](#profile-settings) · [Geo databases](#geo-databases) · [Split DNS](#split-dns) · [Performance](#performance) · [Profile checklist](#profile-checklist) · [Troubleshooting](#troubleshooting) · [Limitations](#limitations) · [Glossary](#glossary) · [Documentation](#documentation)
 
 ### Routing rules
 
@@ -93,8 +170,6 @@ geoip:private
 **GeoSite**[^site] checks a name. **GeoIP**[^ip] checks an address, so it can also match connections where the client only knows the destination IP.
 
 Start with **Proxy** and **Block** empty. If a foreign service uses a Russian CDN address, put its domain, such as `domain:example.org`, in Proxy ahead of Direct. For optional ad blocking, add `geosite:category-ads-all` to Block. If sign-in stops working, try disabling that rule.
-
-## Manual setup
 
 ### Profile settings
 
@@ -139,9 +214,7 @@ DNS[^dns] looks up an IP address for a hostname. DoH[^doh] encrypts queries on t
 
 Direct traffic reduces the load on your VPN server. In TUN mode the client may still process those packets locally. If sites open slowly, compare AsIs and IPIfNonMatch on the same connection. Keep geofile trimming enabled where available and turn off verbose logs after testing.
 
-## Verify routing
-
-### Before connecting
+### Profile checklist
 
 - [ ] Select rule-based routing with Proxy as the default.
 - [ ] Check that both geo databases loaded and contain the required categories.
@@ -150,38 +223,7 @@ Direct traffic reduces the load on your VPN server. In TUN mode the client may s
 - [ ] Verify that each DoH hostname and IP belong to the same service.
 - [ ] Select the profile and reconnect after changing the rules.
 
-### After connecting
-
-Record your public IP with the VPN off. Stay on the same network, connect to a VPN server abroad and reload the test sites.
-
-| Test | Expected result |
-|---|---|
-| [Yandex Internetometer](https://yandex.ru/internet/) | Your original ISP address if it is stable |
-| [ipify](https://api.ipify.org/), [IPinfo](https://ipinfo.io/), [2ip.io](https://2ip.io/) | Your VPN exit IP |
-| [DNS Leak Test](https://www.dnsleaktest.com/) → Extended test, [BrowserLeaks DNS](https://browserleaks.com/dns) | Cloudflare for these lookups. Multiple addresses from one operator are normal |
-| [Cloudflare Help](https://1.1.1.1/help) | DoH should show Yes when using Cloudflare for Remote DNS |
-| [IPLeak](https://ipleak.net/), [WebRTC](https://browserleaks.com/webrtc) | WebRTC on a proxied site should not show your ISP’s public address |
-| [IPv6](https://test-ipv6.com/) | A VPN IPv6 address or no IPv6 connectivity. A score of 0/10 alone does not establish a leak |
-
-- [ ] Switch to a different VPN exit IP. The proxied sites should reflect the change while Yandex keeps showing your ISP address.
-- [ ] Open banking, government and shopping services. Check access to your router and NAS.
-- [ ] Switch between Wi-Fi and mobile data. Compare each network against its own baseline.
-- [ ] Record VPN usage on the server before and after ten minutes of Russian video. Repeat with a proxied stream of the same quality. Allow time for the counter to update.
-- [ ] If the client logs routing and DNS decisions, check the relevant domains and resolvers. Restore the normal log level afterwards.
-
-A successful Cloudflare test only covers the tested queries. Look for Yandex in the client’s DNS logs for direct destinations. A website sees the connection’s public IP, which does not identify the DNS resolver.
-
-### Quick check on macOS
-
-From the repository root, run the command with the VPN off and again with it on.
-
-```bash
-bash scripts/macos/vpn-check.sh --lang en
-```
-
-The [macOS guide](docs/diagnostics/macos.md) covers report comparison, system routes, DoH certificates and live connections. The script contacts external services. Redact public IP addresses before sharing reports.
-
-## Troubleshooting
+### Troubleshooting
 
 | Symptom | What to check |
 |---|---|
@@ -203,8 +245,6 @@ The [macOS guide](docs/diagnostics/macos.md) covers report comparison, system ro
 Geo databases can fall behind. Russian companies may host services abroad, and foreign domains may use Russian IPs. The `geoip:ru` rule sends those addresses through Direct too. To avoid that, remove the rule and keep the domain categories and local exceptions you need. The `category-ru` list still includes all .ru domains.
 
 Direct destinations see your ISP’s public IP. Some apps use their own DNS resolver. Tests on a few sites only establish how those connections behaved.
-
-## Reference
 
 ### Glossary
 

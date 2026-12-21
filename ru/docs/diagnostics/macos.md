@@ -2,7 +2,7 @@
 
 **Русский** · [English](../../../eng/docs/diagnostics/macos.md)
 
-[К руководству](../../README.md) · [Исходный код скрипта](../../../scripts/macos/vpn-check.sh)
+[К руководству](../../../README.md) · [Исходный код скрипта](../../../scripts/macos/vpn-check.sh)
 
 ## Сравнение двух запусков
 
