@@ -4,12 +4,18 @@
     "rules": [
       {
         "type": "field",
-        "domain": ["geosite:private", "geosite:category-ru"],
+        "domain": [
+          "geosite:private",
+          "geosite:category-ru"
+        ],
         "outboundTag": "direct"
       },
       {
         "type": "field",
-        "ip": ["geoip:private", "geoip:ru"],
+        "ip": [
+          "geoip:private",
+          "geoip:ru"
+        ],
         "outboundTag": "direct"
       }
     ]

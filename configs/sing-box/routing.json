@@ -21,9 +21,24 @@
       }
     ],
     "rules": [
-      { "rule_set": ["private-domains", "ru-domains"], "action": "route", "outbound": "direct" },
-      { "ip_is_private": true, "action": "route", "outbound": "direct" },
-      { "rule_set": "ru-addresses", "action": "route", "outbound": "direct" }
+      {
+        "rule_set": [
+          "private-domains",
+          "ru-domains"
+        ],
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "ip_is_private": true,
+        "action": "route",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "ru-addresses",
+        "action": "route",
+        "outbound": "direct"
+      }
     ],
     "final": "proxy"
   }
