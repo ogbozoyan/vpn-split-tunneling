@@ -1,74 +1,57 @@
-# Import RU Direct rules
+[Русский](../../ru/docs/import.md) · **English** · [Back to the guide](../README.md)
 
-[Русский](../../ru/docs/import.md) · **English**
+# Import routing rules
 
-[Contents](../README.md#contents) · [Verify routing](../README.md#verify-routing) · [Set up DNS](../README.md#split-dns)
+[Happ](#happ) · [V2Box](v2box.md) · [v2rayN](#v2rayn) · [v2rayNG](#v2rayng) · [Xray](#xray) · [sing-box](#sing-box) · [Mihomo](#mihomo)
 
-| Client | Format |
-|---|---|
-| [Happ](#happ) | Routing and DNS profile via link or QR code |
-| [V2Box](#v2box) | [Two RU rules and built-in LAN entries](v2box.md) |
-| [v2rayN](#v2rayn) | JSON array from a file, URL or clipboard |
-| [v2rayNG](#v2rayng) | JSON array from the clipboard or a QR code |
-| [Xray](#xray) · [sing-box](#sing-box) · [Mihomo](#mihomo) | Snippets for an existing configuration |
-
-Back up your current rules and keep your subscription in place. Configure DNS separately for every client except Happ. These files contain no VPN server credentials.
-
-Direct rules match domains and IPs independently. Set Proxy as the default outbound for all other connections. Start with `IPIfNonMatch` if your client supports it. Check the [geo databases](../README.md#geo-databases) and update them if any categories are missing.
+Back up your rules. Use the routing section of your client to import the new set. Reconnect to the VPN and [check both routes](../README.md#verify-routing).
 
 ## Happ
 
-1. Copy the **contents** of [deeplink.txt](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/happ/deeplink.txt) and import from the clipboard in Happ, or scan the [QR code](../../configs/happ/qr-code.png). Import may update an existing profile with the same name.
-2. Select **RU Direct (Cloudflare + Yandex)**. The link uses `happ://routing/add/`, so you need to activate the profile manually.
-3. Wait for the geo databases to load, reconnect to your server and compare the public IPs.
-4. To customize the rules, import the [JSON profile](../../configs/happ/ru-direct.json) into the [Happ Routing Builder](https://routing.happ.su/en). This profile contains no subscription data.
+1. Open the [import link file](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/happ/deeplink.txt). Copy the entire line starting with `happ://routing/add/` and open it in Happ. You can also scan the [QR code](../../configs/happ/qr-code.png) from another screen.
+2. Wait for the geo databases to download. Select **RU Direct (Cloudflare + Yandex)** in the routing profile list.
+3. Open **Edit rules**. Check that **Global Proxy** is on and **Direct** contains both [domains and IPs](../README.md#general-setup).
 
-See the [Happ routing documentation](https://www.happ.su/main/dev-docs/routing). If your provider supplies a full Xray JSON configuration, its embedded rules can override settings in the app.
+Importing a profile again overwrites the one with the same name. To keep a custom copy, open the [profile JSON](../../configs/happ/ru-direct.json) in the [Happ builder](https://routing.happ.su/en) and give it a different name.
+
+### DNS in Happ
+
+The profile includes both pairs of addresses. Both use DNS over HTTPS (DoH).
+
+| Field | DoH URL | DoH IP |
+|---|---|---|
+| Remote DNS for Proxy | `https://cloudflare-dns.com/dns-query` | `1.1.1.1` |
+| Domestic DNS for Direct | `https://common.dot.dns.yandex.net/dns-query` | `77.88.8.8` |
+
+If you prefer Google, change both fields together to `https://dns.google/dns-query` and `8.8.8.8`. Pairing Google’s URL with a Yandex IP can cause certificate verification to fail.
+
+The profile leaves **Fake DNS** off. **Truncate geofiles** loads only the database sections the rules use. See the [Happ settings reference](https://www.happ.su/main/dev-docs/routing).
 
 ## V2Box
 
-**[V2Box setup by screen on Mac and iPhone](v2box.md)** · [Import link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) · [QR code](../../configs/v2box/qr-code.png) · [JSON](../../configs/v2box/rules.json)
-
-1. Check GeoSite and GeoIP in **Settings → Routing → Geo Assets**. Select `IPIfNonMatch` under **Route Settings → Domain Strategy**.
-2. Enable the built-in **direct** entries for `geosite:private` and `geoip:private`. [Import the two RU entries](v2box.md#import) or use [Add Rule](v2box.md#filling-in-add-rule).
-3. Check the **RU - Sites** and **RU - IP** switches. Reconnect and [compare IPs](v2box.md#verification). Configure [DNS](v2box.md#dns) and [Tunnel Settings](v2box.md#tunnel) separately.
+The [Settings → Routing guide](v2box.md) covers import, manual setup and DNS checks.
 
 ## v2rayN
 
-**Windows, macOS and Linux** · [Download rules.json](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) · [View on GitHub](../../configs/v2ray/rules.json)
+1. In **Routing settings**, create a rule set named **RU Direct** and open its editor.
+2. Download [rules.json](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) and import the file, or copy its link address to import by URL.
+3. Enable **RU Direct - Domains** and **RU Direct - IP**. Choose `proxy` for unmatched connections. Save and activate the rule set.
 
-1. Open **Routing settings**. Create a separate rule set named **RU Direct** and open its editor.
-2. Import the file, or paste the address below into the URL field and choose the URL import option. For clipboard import, copy the complete JSON array from `[` through `]`.
-3. Check that both direct rules are enabled. Select proxy as the final outbound, save and activate the rule set, then reconnect.
-
-```text
-https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json
-```
-
-[v2rayN rule format](https://github.com/2dust/v2rayN/wiki/Description-of-custom-routing-rules) · [Rule editor source](https://github.com/2dust/v2rayN/blob/master/v2rayN/ServiceLib/ViewModels/RoutingRuleSettingViewModel.cs)
+For clipboard import, copy the [entire array](../../configs/v2ray/rules.json) from `[` to `]`. See the [v2rayN rule format](https://github.com/2dust/v2rayN/wiki/Description-of-custom-routing-rules).
 
 ## v2rayNG
 
-**Android** · [Copy JSON](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) · [JSON QR code](../../configs/v2ray/qr-code.png)
+**Export your current rules first.** v2rayNG [replaces unlocked entries](https://github.com/2dust/v2rayNG/blob/master/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt) when you import. Locked entries stay at the top.
 
-> [!WARNING]
-> Import replaces unlocked rules. Save the current set in a file or note before copying the new JSON. Locked rules may stay above imported rules.
-
-1. Open **Routing Settings** and tap **⋮**.
-2. Copy the JSON on your phone and choose **Import ruleset from clipboard**. If the QR code is on another screen, choose **Import ruleset from QR code** in the same menu.
-3. Check both direct rules, the priority of retained rules and the default outbound. Reconnect.
-
-v2rayNG and v2rayN use the same JSON array. Their rule editors expect a list without the outer Xray `routing` object. The Android QR code contains the JSON itself, so it works without downloading the rules from GitHub.
-
-[v2rayNG example](https://github.com/2dust/v2rayNG/blob/master/V2rayNG/app/src/main/assets/custom_routing_white_russia) · [Import handler](https://github.com/2dust/v2rayNG/blob/master/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt)
+1. On Android, open **Routing Settings → ⋮**.
+2. Copy the [JSON contents](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) and choose **Import ruleset from clipboard**. To scan the [QR code](../../configs/v2ray/qr-code.png), choose **Import ruleset from QR code**.
+3. Check that both `direct` rules are on and no locked entry takes precedence for those domains. Keep `proxy` as the default.
 
 ## Xray
 
-Insert the two Direct rules from [routing.json](../../configs/xray/routing.json) after required client rules and explicit exceptions, before any catch-all rule. Check that the freedom outbound has the tag `direct`. Put your VPN outbound **first in outbounds** so Xray uses it by default. A catch-all TCP/UDP rule can prevent the second IPIfNonMatch pass. Verify the default outbound before removing such a rule.
+Insert the rules from [routing.json](../../configs/xray/routing.json) into `routing.rules` after service rules and your exceptions. Set `routing.domainStrategy` to `IPIfNonMatch` and put [both databases](../README.md#geo-databases) in the Xray assets directory.
 
-Place [geosite.dat](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat) and [geoip.dat](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat) in the Xray resource directory. If the client receives only IPs, domain rules require a way to identify the hostname, such as sniffing.
-
-Check the merged file against the [Xray routing documentation](https://xtls.github.io/en/config/routing.html) and run the configuration test.
+Place the VPN first in `outbounds` and give the `freedom` outbound the tag `direct`. A catch-all rule for TCP and UDP can match on the first pass, which makes Xray [skip the second pass for IP rules](https://xtls.github.io/en/config/routing.html).
 
 ```bash
 xray run -test -config config.json
@@ -76,15 +59,15 @@ xray run -test -config config.json
 
 ## sing-box
 
-The [routing.json snippet](../../configs/sing-box/routing.json) uses route actions and local binary rule sets. Merge the `rules` and `rule_set` arrays into your existing `route` section. Check the `direct` and `proxy` outbound tags. Use absolute paths in `path` or put the files in the core’s working directory.
+Merge `rules` and `rule_set` from [routing.json](../../configs/sing-box/routing.json) into `route`. Set `final` to `proxy`. Check that `direct` and `proxy` match your outbound tags.
 
-| File | Source |
-|---|---|
-| geosite-private.srs | [sing-geosite](https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-private.srs) |
-| geosite-category-ru.srs | [sing-geosite](https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs) |
-| geoip-ru.srs | [sing-geoip](https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ru.srs) |
+Download these files to the sing-box working directory or set each `path` to an absolute path. Update the files manually.
 
-Update local files manually. IP rules require a known destination IP. For domain targets, configure DNS and add a [resolve action](https://sing-box.sagernet.org/configuration/route/rule_action/) after the domain rules if needed. The built-in private address check can differ from Xray’s geoip:private list.
+- [geosite-private.srs](https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-private.srs)
+- [geosite-category-ru.srs](https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs)
+- [geoip-ru.srs](https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ru.srs)
+
+If the client only receives a hostname, configure DNS and add a [resolve action](https://sing-box.sagernet.org/configuration/route/rule_action/) between domain and IP rules to enable IP matching.
 
 ```bash
 sing-box check -c config.json
@@ -92,10 +75,10 @@ sing-box check -c config.json
 
 ## Mihomo
 
-Replace `PROXY` in [routing.yaml](../../configs/mihomo/routing.yaml) with the exact name of your group or proxy. Use rule mode and databases that include private, category-ru and RU. For geoip.dat, enable geodata-mode and configure a source in your client. Verify that the selected database supports private. Merge the rules and keep a single MATCH at the end.
+Replace `PROXY` in [routing.yaml](../../configs/mihomo/routing.yaml) with the exact name of your group or proxy. Set `mode: rule` and merge the entries into `rules`. Keep a single [MATCH rule](https://wiki.metacubex.one/config/rules/) at the end.
+
+Enable `geodata-mode` for `geoip.dat`. Check that your databases include `private`, `category-ru` and `RU`.
 
 ```bash
 mihomo -t -f config.yaml
 ```
-
-[Mihomo rules reference](https://wiki.metacubex.one/config/rules/). A syntax check cannot establish which route a connection takes. Check public IPs and the client log after import.

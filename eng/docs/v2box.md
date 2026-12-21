@@ -1,104 +1,83 @@
-[Русский](../../ru/docs/v2box.md) · **English**
+[Русский](../../ru/docs/v2box.md) · **English** · [Back to the guide](../README.md)
 
 # V2Box on Mac and iPhone
 
-[Guide](../README.md) · [Rules](#rules) · [Import](#import) · [DNS](#dns) · [Tunnel](#tunnel) · [Verification](#verification)
-
-Use this guide if **Settings → Routing** shows **Add Rule** and **Edit**. Set up routing and check your IP addresses first. Adjust DNS separately so you can tell which change made a difference. Keep your subscription and servers.
+You need four enabled rules in **Settings → Routing**. V2Box includes two of them. The [import link](#import) adds the other two. Keep your existing subscription.
 
 ## Rules
 
-1. Back up your settings. Check for downloaded files and updates in **Settings → Routing → Geo Assets**. You need `category-ru` and `private` in GeoSite, plus `ru` and `private` in GeoIP. [Database sources and contents](../README.md#geo-databases).
-2. Set **Route Settings** as shown below. Temporarily turn off older **RU Direct - Domains** and **RU Direct - IP** duplicates if present. Keep any required exceptions.
-3. Under **Move to order routes**, use the subtitles to identify and enable the built-in **direct** entries for `geosite:private` and `geoip:private`. The built-in China, Chinese DNS, Google and UDP 443 blocking rules are unnecessary for this setup.
-4. Use **Add Rule** to create the two RU entries or [import them](#import). Check the order with **Edit** and turn on each required entry. Reconnect the VPN.
+1. Back up your settings. If you have the older **RU Direct - Domains** and **RU Direct - IP** entries, disable them while testing.
+2. Open **Settings → Routing → Geo Assets** and update [GeoSite and GeoIP](../README.md#geo-databases).
+3. Under **Route Settings → Domain Strategy**, choose `IPIfNonMatch`. This lets V2Box check the IP if no rule matches the hostname.
+4. Under **Move to order routes**, look for `geosite:private` and `geoip:private` in the small print below the rule names. Enable both `direct` entries. Leave the China, Google and UDP 443 blocking rules off unless you need them.
 
-| Route Settings | Starting value | Purpose |
-|---|---|---|
-| Domain Strategy | `IPIfNonMatch` | Resolve unmatched names for IP rules. With `AsIs`, only known IPs are available and routing adds no DNS lookups |
-| Route Only | OFF | Keep the initial setting for testing. This controls whether a detected hostname can replace the original destination |
-| Apple on direct | OFF | Avoid a separate exception for Apple services |
-| Enable Fragmentation | OFF | Country-based routing does not require fragmentation |
-
-### Filling in Add Rule
-
-Enter **Remarks** and **Outbound Tag**, fill in one destination field and save. Leave ports and protocols unrestricted. If the private entries are missing, create them using the first two rows.
-
-| Order | Remarks | Outbound Tag | Domain | IP |
-|---|---|---|---|---|
-| 1 | Built-in local names | direct | `geosite:private` | blank |
-| 2 | Built-in local IPs | direct | blank | `geoip:private` |
-| 3 | RU - Sites | direct | `geosite:category-ru` | blank |
-| 4 | RU - IP | direct | blank | `geoip:ru` |
-
-Check the subtitles after saving. Each entry needs exactly one prefix, such as `geosite:category-ru`. If the editor adds `geosite:` automatically, enter only `category-ru`. If you see `full:geosite:…`, follow the format of the built-in `geosite:cn` rule.
-
-Other connections should use the server selected in **Configs**. Avoid a catch-all proxy rule based on ports or network type. It can match before the second pass for IP rules. A foreign service with a Russian IP can also go direct. Disable **RU - IP** for domain-only selection.
+If the built-in entries are missing, use **Add Rule**. Enter `geosite:private` in **Domain** for one entry and `geoip:private` in **IP** for the other. Choose **direct** for both.
 
 ## Import
 
-[Copy the link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) · [QR code](../../configs/v2box/qr-code.png) · [Inspect JSON](../../configs/v2box/rules.json)
+[Copy the link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) · [QR code](../../configs/v2box/qr-code.png) · [JSON](../../configs/v2box/rules.json)
 
-The link contains only **RU - Sites** and **RU - IP**. Configure DNS, the tunnel, Domain Strategy and built-in rule switches separately.
+Copy the entire `v2box://routes?multi=…` line and open it in Safari. Confirm that you want to open V2Box. Look for **RU - Sites** and **RU - IP** in **Settings → Routing**.
 
-1. Copy the entire `v2box://routes?multi=…` line. If the **⋯** menu offers clipboard import for routes, use it. Alternatively, open the line in Safari and confirm the switch to V2Box.
-2. Return to **Settings → Routing**. Check that both entries appeared and match the table. Use **Add Rule** if they are missing. Keep this link out of subscriptions.
-3. Enable the required entries, reconnect and [verify routing](#verification).
+If both entries appear, check them against the table and skip manual entry. Support for [this link format](https://github.com/NikitaNekhay/vpn-routing-rules) varies by client version.
 
-### If GeoSite lacks category-ru
+### Filling in Add Rule
 
-Update the database first. If the error persists, disable **RU - Sites** and create **RU - Suffix** with the **direct** outbound. For a separate **regexp** mode, paste this expression without a prefix. For a raw Xray rule field, prepend `regexp:` once.
+Select **Add Rule** for each missing entry. Choose **Outbound Tag → direct**. Leave fields marked with a dash blank. Leave ports and protocols unrestricted.
+
+| Remarks | Domain | IP |
+|---|---|---|
+| RU - Sites | `geosite:category-ru` | — |
+| RU - IP | — | `geoip:ru` |
+
+Enable both entries. Use **Edit** to place them below the `private` rules and above any broader rule that might match first. Reconnect and [compare IP addresses](../README.md#verify-routing).
+
+## Troubleshooting
+
+**Yandex shows the VPN address.** Check the text below **RU - Sites**. It should read `geosite:category-ru`. If the editor adds `geosite:` automatically, enter only `category-ru`. Use the built-in `geosite:cn` entry as a model.
+
+**The log says category-ru failed to load.** If updating GeoSite did not help, disable **RU - Sites**. Replace it with **RU - Suffix** using the `direct` outbound. Use the [link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/suffix-deeplink.txt) or [QR code](../../configs/v2box/suffix-qr-code.png).
+
+For manual entry, select `regexp` mode and paste the [rule expression](../../configs/v2box/suffix-rules.json) without a prefix. In a raw Xray rule field, prepend `regexp:` instead.
 
 ```text
 \.(ru|su|xn--p1ai)$
 ```
 
-[Import one rule](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/suffix-deeplink.txt) · [QR code](../../configs/v2box/suffix-qr-code.png) · [JSON](../../configs/v2box/suffix-rules.json)
+This covers only .ru, .su and .рф. It misses names such as `vk.com`. Keep **RU - IP** enabled if GeoIP loaded successfully.
 
-This fallback covers only .ru, .su and .рф. It misses names such as vk.com. Keep **RU - IP** if GeoIP works. If any other category fails to load, disable its entry until you restore the database.
+**A foreign site goes direct.** Disable **RU - IP** and try again. If the route changes, the site’s IP matched a Russian range. To make an exception for one site, add a `proxy` rule for its domain above **RU - IP**.
 
 ## DNS
 
-**Settings → DNS** has two text fields and a separate list of radio buttons. Keep the existing addresses for the first routing test. Then apply the Cloudflare and Yandex settings if needed.
+Test routing with your current DNS settings first. To use Cloudflare and Yandex, open **Settings → DNS**. Set the two addresses separately from the protocol selector below **Add Dns Server**.
 
-| Field | Suggested value |
+| Field | Value |
 |---|---|
+| Remote DNS Server | `1.1.1.1` |
+| Domestic DNS Server | `77.88.8.8` for Yandex or `8.8.8.8` for Google |
+| List below Add Dns Server | `DoH: 1.1.1.1` for DNS over HTTPS |
+| Query Strategy | `UseIP` for IPv4 and IPv6 |
 | FakeDNS | OFF for testing with real addresses |
-| Query Strategy | `UseIP` for IPv4 and IPv6. Try `UseIPv4` separately to troubleshoot IPv6 problems |
-| Remote/Domestic Servers → Remote DNS Server | `1.1.1.1` |
-| Remote/Domestic Servers → Domestic DNS Server | `77.88.8.8` for Yandex. Google at `8.8.8.8` is also an option |
-| List below Add Dns Server | Select **DoH: 1.1.1.1** instead of **DoU: 1.1.1.1** for DNS over HTTPS |
-| DNS Options → DNS Log | OFF except during troubleshooting |
-| DNS Options → Disable Cache | OFF to keep caching enabled |
-| DNS Options → Disable Fallback | OFF to allow fallback queries |
-| DNS Options → Disable Fallback If Match | OFF initially. ON restricts fallback when a DNS rule matches |
 
-Reconnect. Check **Settings → Diagnostics → Active VPN DNS Configuration → Type** for a change from DNS-over-UDP to DNS-over-HTTPS. If UDP remains active, check the selected row and active profile. **Device DNS Servers** lists system addresses and cannot establish the path of an individual lookup.
+Reconnect and open **Settings → Diagnostics → Active VPN DNS Configuration**. If **Type** still reads `DNS-over-UDP`, check whether you selected DoU or DoH.
 
-Selecting DoH for the VPN does not establish that Russian sites use Yandex DNS or that Domestic DNS uses HTTPS. Check resolver selection in logs if available. The numeric Remote and Domestic addresses alone do not set the protocol. You do not need the **DoH URL** and **DoH IP** fields from Happ here.
+**Type** shows the active VPN’s DNS protocol. To find out whether Yandex handles queries for Russian sites, look for resolver selection in the log. **Device DNS Servers** lists the system’s DNS addresses.
+
+In **DNS Options**, leave **Disable Cache** off to keep caching enabled. Leaving **Disable Fallback** and **Disable Fallback If Match** off allows fallback queries.
 
 ## Tunnel
 
-Keep **Settings → Tunnel Settings** unchanged if your connection works. Use these values as a baseline for comparison.
+These rules require no changes to **Use Xray TUN**, the memory limit, **Mux** or **XHTTP Optimization**. Keep **AllowInsecure** off so the client verifies certificates.
 
-| Setting | What to keep for testing |
-|---|---|
-| Use Xray TUN, Persist Tunnel, Prefer IPv6, Mux, Stop on sleep | OFF if already disabled. Use Xray TUN does not enable routing rules |
-| AllowInsecure | OFF to keep certificate verification enabled |
-| Memory limit and XHTTP Optimization | Keep current values, for example 30 MB and Normal |
-| Enforce Routes, Include All Networks, Include Local Networks | Keep the existing OFF values if your LAN is reachable |
-| Include APNs, Include Cellular Services | Leave unchanged for RU routing |
-| Kill Switch | Keep your preference. When OFF, traffic may go direct if the VPN drops |
-
-In **Advanced Settings**, leave **WiFi + Cellular** off when comparing IPs. Keep **Share SOCKS5 & HTTP Proxy** off in **Proxy Share Settings** for this test. A port number in a disabled section does not imply a running proxy.
+If you cannot reach your router, check **Include Local Networks** and **Enforce Routes** in **Tunnel Settings**. Use one network when comparing addresses. You can leave **WiFi + Cellular** and **Share SOCKS5 & HTTP Proxy** off.
 
 ## Verification
 
-1. If you can temporarily disconnect the VPN, record your original IP on [Yandex](https://yandex.ru/internet/) and [ipify](https://api.ipify.org/). Stay on the same network.
-2. Select a server abroad. Reopen both pages. Expect your ISP address on Yandex and the VPN exit on ipify. Compare addresses of the same IP version.
-3. Switch to a second server with a different exit IP. With a stable ISP address, only ipify should change. If 2ip.ru redirects to 2ip.io, use the final hostname to interpret the result.
-4. If both sites use the VPN, temporarily turn off **RU - IP** and test **RU - Sites** alone. To test without GeoSite, try **RU - Suffix** in place of **RU - Sites**. If both go direct, check the connection, other active direct rules and selected configuration.
-5. For slow page loads, compare `IPIfNonMatch` and `AsIs` on the same server. Change one setting at a time, reconnect and check both IPs. With `AsIs`, some unlisted domains may use the VPN.
-6. In **Settings → Diagnostics**, temporarily turn on **Enable Logging** and select **Log Level → debug**. For DNS, turn on **DNS Options → DNS Log**. Reconnect, reproduce the problem and open **Show Logs**. Look for the hostname, direct/proxy outbound and category loading errors. Turn off verbose logging when done. Keep full logs private.
+If the [browser checks](../README.md#step-by-step-browser-checks) give unexpected results, trace one request.
 
-[Terminal checks on Mac](diagnostics/macos.md) · [V2Box on the App Store](https://apps.apple.com/gb/app/v2box-v2ray-client/id6446814690?platform=mac) · [Import format example](https://github.com/NikitaNekhay/vpn-routing-rules) · [Xray routing](https://xtls.github.io/en/config/routing.html) · [Xray DNS](https://xtls.github.io/en/config/dns.html) · [Yandex DNS](https://dns.yandex.ru/)
+1. In **Settings → Diagnostics**, turn on **Enable Logging** and select **Log Level → debug**. For DNS queries, also enable **DNS Options → DNS Log**.
+2. Reconnect, visit the site and look up its hostname under **Show Logs**. Check for a `direct` or `proxy` outbound and any database errors.
+3. Turn off verbose logging. Redact addresses, keys and subscription links before sharing any log excerpts.
+
+[Terminal checks on macOS](diagnostics/macos.md) · [V2Box release notes](https://apps.apple.com/gb/app/v2box-v2ray-client/id6446814690?platform=mac)

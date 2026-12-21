@@ -31,7 +31,7 @@ message() {
 }
 
 if [ "$(uname -s)" != Darwin ]; then
-  message 'Для полной диагностики нужен macOS.' 'Full diagnostics require macOS.' >&2
+  message 'Скрипт работает только в macOS.' 'This script runs on macOS only.' >&2
   exit 2
 fi
 
@@ -51,7 +51,7 @@ public_ip() {
   elif [ "$family" = -6 ] && [[ "$answer" =~ ^[0-9a-fA-F:]+$ ]] && [[ "$answer" == *:* ]]; then
     printf '%s\n' "$answer"
   else
-    message 'ответ не похож на IP, проверьте редирект' 'unexpected response, check for a redirect'
+    message 'ответ не похож на IP. Проверьте перенаправление' 'unexpected response. Check for a redirect'
   fi
 }
 
@@ -69,11 +69,11 @@ check_doh() {
   fi
   case "$result" in
     "200 application/dns-message"*) printf 'OK  %s\n' "$result" ;;
-    *) message "проверить HTTP ${result%% *}" "check HTTP ${result%% *}" ;;
+    *) message "неожиданный ответ HTTP ${result%% *}" "unexpected HTTP response ${result%% *}" ;;
   esac
 }
 
-message '=== Внешний IP по версии каждого сайта ===' '=== Public IP reported by each site ==='
+message '=== Какой IP видят сайты ===' '=== Public IP reported by each site ==='
 public_ip internet-lab.ru -4 https://internet-lab.ru/ip
 public_ip whatismyip.ru -4 https://whatismyip.ru/api/ip
 public_ip api.ipify.org -4 https://api.ipify.org
@@ -92,7 +92,7 @@ message '=== Доступность DoH и проверка TLS ===' '=== DoH co
 check_doh cloudflare-dns.com 1.1.1.1
 check_doh common.dot.dns.yandex.net 77.88.8.8
 
-message '=== Время от начала запроса до каждой фазы, секунды ===' '=== Elapsed seconds from the start of each request ==='
+message '=== Время с начала запроса, с ===' '=== Time since request start (seconds) ==='
 for host in yandex.ru vk.com ozon.ru google.com github.com youtube.com; do
   printf '%-22s ' "$host"
   curl -q -4sS --connect-timeout 5 --max-time 10 -o /dev/null \

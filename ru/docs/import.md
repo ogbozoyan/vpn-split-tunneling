@@ -1,74 +1,57 @@
-# Импорт правил RU Direct
+**Русский** · [English](../../eng/docs/import.md) · [К руководству](../../README.md)
 
-**Русский** · [English](../../eng/docs/import.md)
+# Импорт правил
 
-[К оглавлению](../../README.md#оглавление) · [Проверить подключение](../../README.md#проверка) · [Настроить DNS](../../README.md#раздельный-dns)
+[Happ](#happ) · [V2Box](v2box.md) · [v2rayN](#v2rayn) · [v2rayNG](#v2rayng) · [Xray](#xray) · [sing-box](#sing-box) · [Mihomo](#mihomo)
 
-| Клиент | Формат |
-|---|---|
-| [Happ](#happ) | Профиль с DNS, ссылка или QR |
-| [V2Box](#v2box) | [Два правила RU и встроенные правила локальной сети](v2box.md) |
-| [v2rayN](#v2rayn) | Массив правил из файла, по URL или из буфера |
-| [v2rayNG](#v2rayng) | Массив правил из буфера или QR |
-| [Xray](#xray) · [sing-box](#sing-box) · [Mihomo](#mihomo) | Фрагменты для существующей конфигурации |
-
-Сохраните текущие правила. Для всех клиентов, кроме Happ, настройте DNS отдельно. Свою подписку оставьте на месте. В файлах нет серверов и ключей.
-
-Условия Direct для доменов и IP независимы. Для остальных соединений выберите Proxy по умолчанию. Если доступны настройки стратегии, начните с `IPIfNonMatch`. Проверьте [геобазы](../../README.md#геобазы) и обновите их, если клиент сообщает об отсутствующих категориях.
+Сохраните копию своих правил. Импортируйте настройки в разделе маршрутизации. После импорта переподключитесь к VPN и [проверьте оба маршрута](../../README.md#проверка).
 
 ## Happ
 
-1. Скопируйте **содержимое** [deeplink.txt](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/happ/deeplink.txt) или отсканируйте [QR-код](../../configs/happ/qr-code.png) в Happ.
-2. Выберите профиль **RU Direct (Cloudflare + Yandex)**. Ссылка использует `happ://routing/add/`, поэтому профиль нужно включить вручную.
-3. Проверьте загрузку геобаз, переподключитесь к своему серверу и сравните IP. Если профиль с таким именем уже есть, импорт может обновить его.
-4. Для изменения правил импортируйте [JSON](../../configs/happ/ru-direct.json) в [конструктор Happ](https://routing.happ.su/ru). В этом файле нет данных подписки.
+1. Откройте [строку импорта](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/happ/deeplink.txt). Скопируйте её целиком, начиная с `happ://routing/add/`, и откройте в Happ. С другого экрана можно отсканировать [QR-код](../../configs/happ/qr-code.png).
+2. Дождитесь загрузки геобаз. В списке профилей маршрутизации выберите **RU Direct (Cloudflare + Yandex)**.
+3. Откройте **Edit rules**. Проверьте, что **Global Proxy** включён, а в **Direct** есть [домены и IP](../../README.md#общая-настройка).
 
-[Документация Happ](https://www.happ.su/main/ru/dev-docs/routing). Для полных JSON-конфигураций Xray поставщик может задавать собственные правила, которые имеют приоритет над настройками интерфейса.
+Повторный импорт перезаписывает одноимённый профиль. Если хотите изменить правила, откройте [JSON профиля](../../configs/happ/ru-direct.json) в [конструкторе Happ](https://routing.happ.su/ru) и задайте другое имя.
+
+### DNS в Happ
+
+Профиль уже содержит обе пары адресов. Протокол для каждой — DoH, то есть DNS через HTTPS.
+
+| Поле | DoH URL | DoH IP |
+|---|---|---|
+| Remote DNS для Proxy | `https://cloudflare-dns.com/dns-query` | `1.1.1.1` |
+| Domestic DNS для Direct | `https://common.dot.dns.yandex.net/dns-query` | `77.88.8.8` |
+
+Если предпочитаете Google, меняйте оба поля вместе — `https://dns.google/dns-query` и `8.8.8.8`. Сочетание URL Google с IP Яндекса может вызвать ошибку проверки сертификата.
+
+В профиле выключен **Fake DNS**. Опция **Truncate geofiles** загружает в память только нужные разделы геобаз. [Описание настроек Happ](https://www.happ.su/main/ru/dev-docs/routing).
 
 ## V2Box
 
-**[Настройка V2Box по экранам на Mac и iPhone](v2box.md)** · [Строка импорта](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) · [QR-код](../../configs/v2box/qr-code.png) · [JSON](../../configs/v2box/rules.json)
-
-1. В **Settings → Routing → Geo Assets** проверьте GeoSite и GeoIP. В **Route Settings → Domain Strategy** выберите `IPIfNonMatch`.
-2. Включите встроенные **direct** для `geosite:private` и `geoip:private`. [Импортируйте две строки RU](v2box.md#импорт) или создайте их через [Add Rule](v2box.md#как-заполнить-add-rule).
-3. Проверьте переключатели **RU - Sites** и **RU - IP**. Переподключитесь и [сравните IP](v2box.md#проверка). [DNS](v2box.md#dns) и [Tunnel Settings](v2box.md#туннель) задаются отдельно.
+[Настройка через Settings → Routing](v2box.md) включает импорт, ручной ввод и проверку DNS.
 
 ## v2rayN
 
-**Windows, macOS и Linux** · [Скачать rules.json](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) · [Посмотреть на GitHub](../../configs/v2ray/rules.json)
+1. В **Routing settings** создайте набор **RU Direct** и откройте его редактор.
+2. Скачайте [rules.json](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) и импортируйте файл. Для импорта по URL скопируйте адрес этой ссылки.
+3. Включите **RU Direct - Domains** и **RU Direct - IP**. Для остальных соединений выберите `proxy`. Сохраните набор и сделайте его активным.
 
-1. Откройте настройки маршрутизации **Routing settings**. Добавьте отдельный набор **RU Direct** и откройте его редактор.
-2. Импортируйте правила из файла либо вставьте в поле URL адрес ниже и выберите импорт из URL. Для импорта из буфера копируйте весь JSON от `[` до `]`.
-3. Убедитесь, что появились два включённых правила direct. Выберите proxy как конечный выход, сохраните набор, сделайте его активным и переподключитесь.
-
-```text
-https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json
-```
-
-[Формат v2rayN](https://github.com/2dust/v2rayN/wiki/Description-of-custom-routing-rules) · [Редактор наборов](https://github.com/2dust/v2rayN/blob/master/v2rayN/ServiceLib/ViewModels/RoutingRuleSettingViewModel.cs)
+Для импорта из буфера скопируйте [весь массив](../../configs/v2ray/rules.json) от `[` до `]`. [Формат правил v2rayN](https://github.com/2dust/v2rayN/wiki/Description-of-custom-routing-rules).
 
 ## v2rayNG
 
-**Android** · [Скопировать JSON](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) · [QR-код с JSON](../../configs/v2ray/qr-code.png)
+**Сначала экспортируйте свои правила.** При импорте v2rayNG [заменяет незакреплённые записи](https://github.com/2dust/v2rayNG/blob/master/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt). Закреплённые остаются в начале списка.
 
-> [!WARNING]
-> Импорт в v2rayNG заменяет незакреплённые правила. Экспортируйте настройки в отдельную заметку или файл, прежде чем копировать новый JSON. Закреплённые правила могут остаться выше новых.
-
-1. В приложении откройте **Routing Settings** и меню **⋮**.
-2. На телефоне скопируйте содержимое JSON и выберите **Import ruleset from clipboard**. Если QR открыт на другом экране, используйте **Import ruleset from QR code** в том же меню.
-3. Проверьте обе группы direct, приоритет сохранённых правил и выход по умолчанию. Перезапустите подключение.
-
-Для v2rayNG и v2rayN подходит один массив. Файл Xray с внешним объектом `routing` в эти редакторы не загружайте. QR для Android содержит сам JSON, поэтому его можно сканировать без загрузки правил с GitHub.
-
-[Пример от v2rayNG](https://github.com/2dust/v2rayNG/blob/master/V2rayNG/app/src/main/assets/custom_routing_white_russia) · [Обработка импорта](https://github.com/2dust/v2rayNG/blob/master/V2rayNG/app/src/main/java/com/v2ray/ang/handler/SettingsManager.kt)
+1. На Android откройте **Routing Settings → ⋮**.
+2. Скопируйте [содержимое JSON](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) и выберите **Import ruleset from clipboard**. Для [QR-кода](../../configs/v2ray/qr-code.png) выберите **Import ruleset from QR code**.
+3. Проверьте, что оба правила `direct` включены и закреплённые записи не перехватывают нужные домены. Для остальных адресов оставьте `proxy`.
 
 ## Xray
 
-В [routing.json](../../configs/xray/routing.json) указаны два правила Direct. Вставьте их после обязательных правил клиента и явных исключений, до общего правила выхода. Проверьте тег `direct` для выхода freedom. Выход через VPN должен идти **первым в outbounds**, чтобы Xray выбирал его по умолчанию. Если есть общее правило для всего TCP/UDP, оно может помешать второму проходу IPIfNonMatch. Уберите его только после проверки порядка выходов.
+Добавьте правила из [routing.json](../../configs/xray/routing.json) в `routing.rules` после служебных правил и ваших исключений. В `routing.domainStrategy` укажите `IPIfNonMatch` и положите [обе базы](../../README.md#геобазы) в каталог ресурсов Xray.
 
-Поместите [geosite.dat](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat) и [geoip.dat](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat) в каталог ресурсов Xray. Если клиент получает только IP, для доменных правил нужен механизм определения домена, например sniffing.
-
-Проверка итогового файла по [документации Xray](https://xtls.github.io/ru/config/routing.html)
+Проверьте, что первым в `outbounds` идёт VPN, а выход `freedom` имеет тег `direct`. Общее правило для всего TCP и UDP может сработать на первом проходе. В таком случае Xray [пропустит повторную проверку по IP](https://xtls.github.io/ru/config/routing.html).
 
 ```bash
 xray run -test -config config.json
@@ -76,15 +59,15 @@ xray run -test -config config.json
 
 ## sing-box
 
-Фрагмент [routing.json](../../configs/sing-box/routing.json) использует действия route и локальные двоичные наборы правил. Объедините массивы rules и rule_set с вашим разделом route. Проверьте теги `direct` и `proxy`. Укажите абсолютные пути в path или положите наборы в рабочий каталог ядра.
+Перенесите `rules` и `rule_set` из [routing.json](../../configs/sing-box/routing.json) в `route`. Укажите `final` со значением `proxy`. Сверьте теги `direct` и `proxy` с вашим списком `outbounds`.
 
-| Файл | Источник |
-|---|---|
-| geosite-private.srs | [sing-geosite](https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-private.srs) |
-| geosite-category-ru.srs | [sing-geosite](https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs) |
-| geoip-ru.srs | [sing-geoip](https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ru.srs) |
+Скачайте файлы в рабочий каталог sing-box или укажите абсолютные пути в `path`. Эти файлы нужно обновлять вручную.
 
-Обновляйте локальные файлы самостоятельно. IP-правила сработают, когда ядру известен IP. Для адресов, заданных доменом, при необходимости добавьте [действие resolve](https://sing-box.sagernet.org/configuration/route/rule_action/) после правил доменов с настроенным DNS. Встроенная проверка частных адресов может отличаться от списка geoip:private в Xray.
+- [geosite-private.srs](https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-private.srs)
+- [geosite-category-ru.srs](https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-category-ru.srs)
+- [geoip-ru.srs](https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-ru.srs)
+
+Если клиент получает только доменное имя, для проверки по IP настройте DNS и добавьте [действие resolve](https://sing-box.sagernet.org/configuration/route/rule_action/) между доменными и IP-правилами.
 
 ```bash
 sing-box check -c config.json
@@ -92,10 +75,10 @@ sing-box check -c config.json
 
 ## Mihomo
 
-В [routing.yaml](../../configs/mihomo/routing.yaml) замените `PROXY` на точное имя своей группы или прокси. Используйте режим rule и совместимые базы с категориями private, category-ru и RU. Для geoip.dat включите geodata-mode и настройте источник в своём клиенте. Проверьте поддержку private для выбранной базы. Совместите правила с существующими, сохранив один MATCH в самом конце.
+В [routing.yaml](../../configs/mihomo/routing.yaml) замените `PROXY` на точное имя своей группы или прокси. Включите `mode: rule` и перенесите строки в `rules`. Оставьте одно [правило MATCH](https://wiki.metacubex.one/config/rules/) в самом конце.
+
+Для `geoip.dat` включите `geodata-mode`. Проверьте, что выбранные базы содержат `private`, `category-ru` и `RU`.
 
 ```bash
 mihomo -t -f config.yaml
 ```
-
-[Справочник правил Mihomo](https://wiki.metacubex.one/config/rules/). Успешная проверка синтаксиса не подтверждает, через какой сервер пройдёт конкретное соединение. После импорта проверьте IP и журнал.
