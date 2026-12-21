@@ -1,0 +1,9 @@
+# Merge into a profile containing a group or proxy named PROXY.
+# Keep any service rules and explicit proxy exceptions above these rules.
+mode: rule
+rules:
+  - GEOSITE,private,DIRECT
+  - GEOSITE,category-ru,DIRECT
+  - GEOIP,private,DIRECT,no-resolve
+  - GEOIP,RU,DIRECT
+  - MATCH,PROXY
