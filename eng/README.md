@@ -1,0 +1,233 @@
+# VPN Split Tunneling — RU Direct
+
+[Русский](../ru/README.md) · **English** · [Choose a language](../README.md)
+
+Connect directly to Russian services and local devices. Send other traffic through your selected VPN server by default. This is called **split tunneling**[^split]. A video stream that goes directly to your device, for example, uses no data from your VPN allowance.
+
+## Contents
+
+1. [Quick start](#quick-start) · [Import by client](docs/import.md) · [Happ](docs/import.md#happ) · [V2Box](docs/import.md#v2box) · [v2rayN](docs/import.md#v2rayn) · [v2rayNG](docs/import.md#v2rayng)
+2. [How routing works](#how-routing-works) · [Direct, Proxy and Block](#routing-rules)
+3. [Manual setup](#manual-setup) · [Geo databases](#geo-databases) · [DNS](#split-dns) · [Performance](#performance)
+4. [Verify routing](#verify-routing) · [Before connecting](#before-connecting) · [After connecting](#after-connecting) · [Mac Terminal](docs/diagnostics/macos.md)
+5. [Troubleshooting](#troubleshooting) · [Limitations](#limitations)
+6. [Reference](#reference) · [Glossary](#glossary) · [Documentation](#documentation)
+
+## Quick start
+
+Back up your current rules and select your app. You need your own VPN server or subscription. The same routing files work with either language version of this guide.
+
+| App and instructions | What to import | QR code |
+|---|---|---|
+| [Happ](docs/import.md#happ) | Copy the [profile link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/happ/deeplink.txt) for routing and DNS | [Happ](../configs/happ/qr-code.png) |
+| [V2Box for iOS and macOS](docs/import.md#v2box) | Copy the [import link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) into Routing | [V2Box](../configs/v2box/qr-code.png) |
+| [v2rayN for desktop](docs/import.md#v2rayn) | Import the [JSON file](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) or paste its contents | — |
+| [v2rayNG for Android](docs/import.md#v2rayng) | Paste the [JSON array](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) in Routing Settings | [v2rayNG](../configs/v2ray/qr-code.png) |
+
+> [!WARNING]
+> Importing rules in v2rayNG can replace unlocked rules. Export your current set first. Configure DNS separately in V2Box, v2rayN and v2rayNG.
+
+**Editing a core configuration directly?** See the snippets for [Xray](docs/import.md#xray), [sing-box](docs/import.md#sing-box) and [Mihomo](docs/import.md#mihomo).
+
+After import, check that Proxy is the default outbound and reconnect. [Yandex](https://yandex.ru/internet/) should show your ISP address and [ipify](https://api.ipify.org/) should show your VPN address.
+
+<details>
+<summary>Show QR codes to scan from a second screen</summary>
+
+**Happ** · Routing and DNS profile
+
+<img src="../configs/happ/qr-code.png" width="360" alt="Happ profile">
+
+**V2Box** · Routing import link
+
+<img src="../configs/v2box/qr-code.png" width="360" alt="V2Box rules">
+
+**v2rayNG** · Scan from Routing Settings
+
+<img src="../configs/v2ray/qr-code.png" width="320" alt="v2rayNG rules">
+
+</details>
+
+## How routing works
+
+```mermaid
+flowchart TD
+    A["New connection"] --> B{"Explicit rule?"}
+    B -->|Block| C["Block"]
+    B -->|Proxy| P["Via VPN"]
+    B -->|No| D{"Local name or listed RU domain?"}
+    D -->|Yes| F["Direct"]
+    D -->|No| G{"Local or Russian IP?"}
+    G -->|Yes| F
+    G -->|No| P
+```
+
+This simplified diagram shows how the client evaluates rules locally. Block → Proxy → Direct sets the order of precedence. When the Block and Proxy lists are empty, changing their order has no effect.
+
+| Destination | Expected route |
+|---|---|
+| Sber, T-Bank, Gosuslugi, Yandex, Ozon, VK | Direct for domains or IPs on the Russian lists |
+| Home router, NAS | Direct for local addresses |
+| GitHub, ChatGPT, YouTube and other sites | Proxy unless a Direct rule matches |
+
+An app can use several servers. Check sign-in, API calls and video streams separately.
+
+### Routing rules
+
+In Happ, open **Edit rules → Direct**. In V2Box, v2rayN and v2rayNG, you can [import the same rules](docs/import.md). When entering rules manually, keep domains and IPs in separate groups.
+
+```text
+geosite:category-ru
+geoip:ru
+geosite:private
+geoip:private
+```
+
+| Rule | What it matches |
+|---|---|
+| `geosite:category-ru` | Russian service domains and listed suffixes including .ru, .рф and .su |
+| `geoip:ru` | Addresses the database assigns to Russia |
+| `geosite:private` | Local hostnames |
+| `geoip:private` | Private and special-purpose address ranges |
+
+**GeoSite**[^site] checks a name. **GeoIP**[^ip] checks an address, so it can also match connections where the client only knows the destination IP.
+
+Start with **Proxy** and **Block** empty. If a foreign service uses a Russian CDN address, put its domain, such as `domain:example.org`, in Proxy ahead of Direct. For optional ad blocking, add `geosite:category-ads-all` to Block. If sign-in stops working, try disabling that rule.
+
+## Manual setup
+
+### Profile settings
+
+| Setting | Recommended value | Effect |
+|---|---|---|
+| Default outbound | Proxy | Handles connections that match no rules |
+| Global Proxy in Happ | ON | Sets Proxy as the default outbound |
+| Domain Strategy | IPIfNonMatch | Resolves the domain for IP matching if the first pass finds no match |
+| Fake DNS | OFF | Keeps real addresses in DNS responses |
+| Truncate geofiles | ON | Loads only the database sections used by the profile |
+| Rules Evaluation Order | Block → Proxy → Direct | Gives priority to blocks and explicit proxy exceptions |
+| Geo database updates | Automatic where supported | Keeps the lists current |
+
+In some clients, Global mode sends every connection through a single outbound. Choose rule-based routing with Proxy as the default.
+
+### Geo databases
+
+[GeoSite.dat](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat) · [GeoIP.dat](https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat) · [Loyalsoldier source](https://github.com/Loyalsoldier/v2ray-rules-dat)
+
+Inspect the lists for [Russian services](https://github.com/v2fly/domain-list-community/blob/master/data/category-ru), [top-level domains](https://github.com/v2fly/domain-list-community/blob/master/data/tld-ru), [banks](https://github.com/v2fly/domain-list-community/blob/master/data/category-bank-ru), [government services](https://github.com/v2fly/domain-list-community/blob/master/data/category-gov-ru) and [marketplaces](https://github.com/v2fly/domain-list-community/blob/master/data/category-ecommerce-ru).
+
+### Split DNS
+
+DNS[^dns] looks up an IP address for a hostname. DoH[^doh] encrypts queries on their way to the resolver. The resolver operator can see the names you request.
+
+| Purpose | Provider | DoH URL | DoH IP |
+|---|---|---|---|
+| Remote DNS via Proxy | Cloudflare | `https://cloudflare-dns.com/dns-query` | `1.1.1.1` |
+| Domestic DNS via Direct | Yandex | `https://common.dot.dns.yandex.net/dns-query` | `77.88.8.8` |
+| Alternative DNS | Google | `https://dns.google/dns-query` | `8.8.8.8` |
+
+> [!IMPORTANT]
+> Change the DoH URL and IP together. Pairing dns.google with the Yandex address 77.88.8.8 can cause a TLS certificate error. The Yandex DoH hostname includes the word dot.
+
+### Performance
+
+| Xray strategy | When the router looks up an IP |
+|---|---|
+| AsIs | No extra lookup. An unlisted domain with a Russian IP may go through Proxy |
+| IPIfNonMatch | After a first pass with no matches. Start here |
+| IPOnDemand | When the router reaches a rule that requires an IP |
+
+Direct traffic reduces the load on your VPN server. In TUN mode the client may still process those packets locally. If sites open slowly, compare AsIs and IPIfNonMatch on the same connection. Keep geofile trimming enabled where available and turn off verbose logs after testing.
+
+## Verify routing
+
+### Before connecting
+
+- [ ] Select rule-based routing with Proxy as the default.
+- [ ] Check that both geo databases loaded and contain the required categories.
+- [ ] Route Russian domains, Russian IPs and local networks through Direct.
+- [ ] Check the priority of explicit exceptions.
+- [ ] Verify that each DoH hostname and IP belong to the same service.
+- [ ] Select the profile and reconnect after changing the rules.
+
+### After connecting
+
+Record your public IP with the VPN off. Stay on the same network, connect to a VPN server abroad and reload the test sites.
+
+| Test | Expected result |
+|---|---|
+| [Yandex Internetometer](https://yandex.ru/internet/) | Your original ISP address if it is stable |
+| [ipify](https://api.ipify.org/), [IPinfo](https://ipinfo.io/), [2ip.io](https://2ip.io/) | Your VPN exit IP |
+| [DNS Leak Test](https://www.dnsleaktest.com/) → Extended test, [BrowserLeaks DNS](https://browserleaks.com/dns) | Cloudflare for these lookups. Multiple addresses from one operator are normal |
+| [Cloudflare Help](https://1.1.1.1/help) | DoH should show Yes when using Cloudflare for Remote DNS |
+| [IPLeak](https://ipleak.net/), [WebRTC](https://browserleaks.com/webrtc) | WebRTC on a proxied site should not show your ISP’s public address |
+| [IPv6](https://test-ipv6.com/) | A VPN IPv6 address or no IPv6 connectivity. A score of 0/10 alone does not establish a leak |
+
+- [ ] Switch to a different VPN exit IP. The proxied sites should reflect the change while Yandex keeps showing your ISP address.
+- [ ] Open banking, government and shopping services. Check access to your router and NAS.
+- [ ] Switch between Wi-Fi and mobile data. Compare each network against its own baseline.
+- [ ] Record VPN usage on the server before and after ten minutes of Russian video. Repeat with a proxied stream of the same quality. Allow time for the counter to update.
+- [ ] If the client logs routing and DNS decisions, check the relevant domains and resolvers. Restore the normal log level afterwards.
+
+A successful Cloudflare test only covers the tested queries. Look for Yandex in the client’s DNS logs for direct destinations. A website sees the connection’s public IP, which does not identify the DNS resolver.
+
+### Quick check on macOS
+
+From the repository root, run the command with the VPN off and again with it on.
+
+```bash
+bash scripts/macos/vpn-check.sh --lang en
+```
+
+The [macOS guide](docs/diagnostics/macos.md) covers report comparison, system routes, DoH certificates and live connections. The script contacts external services. Redact public IP addresses before sharing reports.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Every site shows the VPN IP | Check the active profile, installed categories and whether your subscription allows client rules |
+| Every site shows the ISP IP | Check the default outbound, TUN mode and app proxy settings |
+| A Russian service uses the VPN | Find its hostname in the logs and add it to Direct if needed |
+| A foreign site goes direct | Look for a Russian CDN address. Add a specific Proxy exception |
+| 2ip.ru shows the VPN IP | Check the final hostname. A redirect to 2ip.io starts a new request |
+| Pages open slowly | Check both DoH pairs and compare domain strategies |
+| DNS requests fail TLS verification | Check the DoH URL and IP. Keep certificate verification enabled |
+| VPN closes on iOS | Check logs and geofile trimming |
+| Safari shows an unexpected IP | Check whether iCloud Private Relay affects the test |
+| A proxied site sees your ISP’s public IPv6 | Check that the tunnel covers IPv6 |
+| Home network is unavailable | Check private rules and local network permissions |
+| Profile changes have no effect | Look for embedded routing rules in the provider’s full JSON configuration |
+
+### Limitations
+
+Geo databases can fall behind. Russian companies may host services abroad, and foreign domains may use Russian IPs. The `geoip:ru` rule sends those addresses through Direct too. To avoid that, remove the rule and keep the domain categories and local exceptions you need. The `category-ru` list still includes all .ru domains.
+
+Direct destinations see your ISP’s public IP. Some apps use their own DNS resolver. Tests on a few sites only establish how those connections behaved.
+
+## Reference
+
+### Glossary
+
+| Term | Meaning |
+|---|---|
+| Direct / Proxy / Block | Connect directly, use the VPN server or deny the connection |
+| TUN | Virtual network interface that delivers IP packets to the client |
+| Xray | Networking core that selects routes and handles connections |
+| CDN | Content delivery network for video, images and other data |
+| CIDR | Notation for address ranges, such as 192.168.0.0/16 |
+| IPv4 and IPv6 | IP versions that may use different routes |
+| WebRTC | Browser technology for exchanging audio, video and data |
+| DoT / DoU | DNS over TLS or conventional DNS over UDP without built-in encryption |
+| DNS leak | A DNS query takes an unintended route or reaches an unexpected resolver |
+
+### Documentation
+
+[Import instructions](docs/import.md) · [Happ](https://www.happ.su/main/dev-docs/routing) · [Happ Routing Builder](https://routing.happ.su/en) · [Xray Routing](https://xtls.github.io/en/config/routing.html) · [Xray DNS](https://xtls.github.io/en/config/dns.html) · [sing-box](https://sing-box.sagernet.org/configuration/route/) · [Mihomo](https://wiki.metacubex.one/config/rules/) · [Cloudflare](https://developers.cloudflare.com/1.1.1.1/) · [Yandex DNS](https://dns.yandex.ru/) · [Google DNS](https://developers.google.com/speed/public-dns/)
+
+[MIT License](../LICENSE)
+
+[^split]: Split tunneling selects a direct or VPN route for each connection.
+[^site]: GeoSite groups domain names by service, region or purpose.
+[^ip]: GeoIP groups IP address ranges by country or organization.
+[^dns]: The Domain Name System looks up network addresses by name.
+[^doh]: DNS over HTTPS carries DNS queries over an encrypted HTTPS connection.

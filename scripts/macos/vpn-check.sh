@@ -3,20 +3,47 @@
 set -u
 export LC_ALL=C
 
+usage() {
+  printf '%s\n' 'vpn-check.sh [--lang ru|en|eng]' 'Русский по умолчанию / Default language is Russian'
+}
+
+language=ru
+if [ "$#" -gt 0 ]; then
+  case "$1" in
+    --help|-h) usage; exit 0 ;;
+    --lang)
+      if [ "$#" -ne 2 ]; then usage >&2; exit 2; fi
+      case "$2" in
+        ru) language=ru ;;
+        en|eng) language=en ;;
+        *) usage >&2; exit 2 ;;
+      esac ;;
+    *) usage >&2; exit 2 ;;
+  esac
+fi
+
+message() {
+  if [ "$language" = en ]; then
+    printf '%s\n' "$2"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
 if [ "$(uname -s)" != Darwin ]; then
-  echo 'Для полной диагностики нужен macOS.' >&2
+  message 'Для полной диагностики нужен macOS.' 'Full diagnostics require macOS.' >&2
   exit 2
 fi
 
 if [ -n "${HTTPS_PROXY:-}${https_proxy:-}${ALL_PROXY:-}${all_proxy:-}" ]; then
-  echo 'В окружении задан прокси. curl может использовать его вместо системного маршрута.'
+  message 'В окружении задан прокси. curl может использовать его вместо системного маршрута.' 'A proxy is set in the environment. curl may use it instead of the system route.'
 fi
 
 public_ip() {
   local name="$1" family="$2" url="$3" answer
   printf '%-28s ' "$name"
   if ! answer=$(curl -q "$family" -fsS --connect-timeout 5 --max-time 10 "$url"); then
-    echo 'нет ответа'
+    message 'нет ответа' 'no response'
     return
   fi
   if [ "$family" = -4 ] && [[ "$answer" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
@@ -24,7 +51,7 @@ public_ip() {
   elif [ "$family" = -6 ] && [[ "$answer" =~ ^[0-9a-fA-F:]+$ ]] && [[ "$answer" == *:* ]]; then
     printf '%s\n' "$answer"
   else
-    echo 'ответ не похож на IP, проверьте редирект'
+    message 'ответ не похож на IP, проверьте редирект' 'unexpected response, check for a redirect'
   fi
 }
 
@@ -37,16 +64,16 @@ check_doh() {
     --resolve "$host:443:$ip" -H 'Accept: application/dns-message' \
     "https://$host/dns-query?dns=$query" -o /dev/null \
     -w '%{http_code} %{content_type} %{time_total}s'); then
-    echo 'не удалось подключиться или проверить сертификат'
+    message 'не удалось подключиться или проверить сертификат' 'connection or certificate verification failed'
     return
   fi
   case "$result" in
     "200 application/dns-message"*) printf 'OK  %s\n' "$result" ;;
-    *) printf 'проверить HTTP %s\n' "${result%% *}" ;;
+    *) message "проверить HTTP ${result%% *}" "check HTTP ${result%% *}" ;;
   esac
 }
 
-echo '=== Внешний IP по версии каждого сайта ==='
+message '=== Внешний IP по версии каждого сайта ===' '=== Public IP reported by each site ==='
 public_ip internet-lab.ru -4 https://internet-lab.ru/ip
 public_ip whatismyip.ru -4 https://whatismyip.ru/api/ip
 public_ip api.ipify.org -4 https://api.ipify.org
@@ -54,21 +81,21 @@ public_ip ifconfig.me -4 https://ifconfig.me/ip
 public_ip ipinfo.io -4 https://ipinfo.io/ip
 public_ip 'api6.ipify.org (IPv6)' -6 https://api6.ipify.org
 
-echo '=== Сетевые интерфейсы и маршрут по умолчанию ==='
+message '=== Сетевые интерфейсы и маршрут по умолчанию ===' '=== Network interfaces and default route ==='
 ifconfig -l
 route -n get default | grep -E 'gateway:|interface:'
-echo '=== Системные DNS и настройки прокси ==='
+message '=== Системные DNS и настройки прокси ===' '=== System DNS and proxy settings ==='
 scutil --dns | grep nameserver | sort -u
 scutil --proxy | grep -E 'Enable|Port'
 
-echo '=== Доступность DoH и проверка TLS ==='
+message '=== Доступность DoH и проверка TLS ===' '=== DoH connectivity and TLS verification ==='
 check_doh cloudflare-dns.com 1.1.1.1
 check_doh common.dot.dns.yandex.net 77.88.8.8
 
-echo '=== Время от начала запроса до каждой фазы, секунды ==='
+message '=== Время от начала запроса до каждой фазы, секунды ===' '=== Elapsed seconds from the start of each request ==='
 for host in yandex.ru vk.com ozon.ru google.com github.com youtube.com; do
   printf '%-22s ' "$host"
   curl -q -4sS --connect-timeout 5 --max-time 10 -o /dev/null \
     -w 'HTTP %{http_code}  DNS %{time_namelookup}  TCP %{time_connect}  total %{time_total}\n' \
-    "https://$host/" || echo 'запрос не завершён'
+    "https://$host/" || message 'запрос не завершён' 'request failed'
 done

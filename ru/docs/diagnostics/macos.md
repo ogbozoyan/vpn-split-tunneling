@@ -1,20 +1,24 @@
 # Проверка маршрутизации на macOS
 
-[К руководству](../../README.md) · [Исходный код скрипта](../../scripts/macos/vpn-check.sh)
+**Русский** · [English](../../../eng/docs/diagnostics/macos.md)
+
+[К руководству](../../README.md) · [Исходный код скрипта](../../../scripts/macos/vpn-check.sh)
 
 ## Сравнение двух запусков
 
 Скачайте репозиторий и откройте его каталог в Terminal. Скрипт использует штатные утилиты macOS, не меняет настройки и не требует sudo. Он обращается к внешним сайтам, которые увидят IP соответствующего выхода. В отчёте будут публичные IP и сетевые параметры. Храните его локально.
 
+Без параметров скрипт выводит сообщения по-русски. Для английского вывода укажите `--lang en`. Для сравнения двух запусков используйте один язык.
+
 1. Отключите VPN и выполните первую команду.
 2. Включите VPN в режиме TUN, сохранив ту же сеть. Выполните две оставшиеся команды.
 
 ```bash
-bash scripts/macos/vpn-check.sh 2>&1 | tee baseline.txt
+bash scripts/macos/vpn-check.sh --lang ru 2>&1 | tee baseline.txt
 ```
 
 ```bash
-bash scripts/macos/vpn-check.sh 2>&1 | tee vpn-report.txt
+bash scripts/macos/vpn-check.sh --lang ru 2>&1 | tee vpn-report.txt
 diff -u baseline.txt vpn-report.txt
 ```
 
