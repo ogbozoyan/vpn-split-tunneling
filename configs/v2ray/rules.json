@@ -1,0 +1,20 @@
+[
+  {
+    "remarks": "RU Direct - Domains",
+    "enabled": true,
+    "outboundTag": "direct",
+    "domain": [
+      "geosite:private",
+      "geosite:category-ru"
+    ]
+  },
+  {
+    "remarks": "RU Direct - IP",
+    "enabled": true,
+    "outboundTag": "direct",
+    "ip": [
+      "geoip:private",
+      "geoip:ru"
+    ]
+  }
+]

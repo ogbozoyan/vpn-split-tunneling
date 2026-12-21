@@ -1,27 +1,50 @@
 # VPN Split Tunneling — RU Direct
 
-Российские сервисы и локальная сеть открываются напрямую. Остальные соединения по умолчанию идут через выбранный VPN-сервер. Такое разделение трафика называют **Split Tunneling**[^split]. Оно позволяет экономить трафик подписки, например при просмотре российского видео.
+Российские сервисы и локальные устройства доступны напрямую, остальной трафик идёт через выбранный VPN-сервер. Такое разделение называют **Split Tunneling**[^split]. Оно экономит трафик подписки, когда, например, видеопоток идёт напрямую.
+
+## Оглавление
+
+1. [Быстрый старт](#быстрый-старт) · [Happ](configs/README.md#happ) · [V2Box](configs/README.md#v2box) · [v2rayN](configs/README.md#v2rayn) · [v2rayNG](configs/README.md#v2rayng)
+2. [Как выбирается маршрут](#как-выбирается-маршрут) · [Правила Direct, Proxy и Block](#правила-маршрутизации)
+3. [Ручная настройка](#ручная-настройка) · [Геобазы](#геобазы) · [DNS](#раздельный-dns) · [Производительность](#производительность)
+4. [Проверка](#проверка) · [Перед подключением](#перед-подключением) · [После подключения](#после-подключения) · [Terminal на Mac](docs/diagnostics/macos.md)
+5. [Устранение неполадок](#устранение-неполадок) · [Ограничения](#ограничения)
+6. [Справочник](#справочник) · [Глоссарий](#глоссарий) · [Документация](#документация)
 
 ## Быстрый старт
 
-**Happ** · [Ссылка для импорта](configs/happ/deeplink.txt) · [Профиль JSON](configs/happ/ru-direct.json) · [QR-код](configs/happ/qr-code.png)
+Сохраните действующие правила и выберите приложение. Ссылки ведут к настройкам маршрутизации. Для подключения понадобится собственный сервер или подписка.
 
-1. Скопируйте строку из файла по первой ссылке и импортируйте из буфера обмена в Happ. На втором устройстве можно открыть QR-код.
-2. Активируйте **RU Direct (Cloudflare + Yandex)** и дождитесь загрузки геобаз. Профиль содержит правила и DNS. Для подключения нужна своя подписка или сервер.
-3. Переподключите VPN. Сравните IP на [Яндексе](https://yandex.ru/internet/) и [ipify](https://api.ipify.org/). Первый должен показывать выход провайдера, второй — выход VPN.
+| Приложение и инструкция | Что импортировать | QR-код |
+|---|---|---|
+| [Happ](configs/README.md#happ) | [Строка для буфера](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/happ/deeplink.txt) с правилами и DNS | [Happ](configs/happ/qr-code.png) |
+| [V2Box для iOS и macOS](configs/README.md#v2box) | [Строка для буфера](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) в разделе Routing | [V2Box](configs/v2box/qr-code.png) |
+| [v2rayN для компьютера](configs/README.md#v2rayn) | [Файл JSON](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) или его содержимое | — |
+| [v2rayNG для Android](configs/README.md#v2rayng) | [Содержимое JSON](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) в настройках маршрутизации | [v2rayNG](configs/v2ray/qr-code.png) |
+
+> [!WARNING]
+> В v2rayNG импорт может заменить незакреплённые правила. Сначала экспортируйте текущий набор. Для V2Box и v2rayN/NG проверьте DNS отдельно.
+
+**Для настройки ядра вручную** доступны фрагменты [Xray](configs/README.md#xray), [sing-box](configs/README.md#sing-box) и [Mihomo](configs/README.md#mihomo).
+
+После импорта убедитесь, что маршрут по умолчанию — Proxy, и переподключитесь. [Яндекс](https://yandex.ru/internet/) должен показать IP провайдера, [ipify](https://api.ipify.org/) — IP VPN.
 
 <details>
-<summary>Показать QR-код для импорта в Happ</summary>
+<summary>Показать QR-коды для импорта со второго экрана</summary>
 
-![QR-код профиля RU Direct](configs/happ/qr-code.png)
+**Happ** · Настройки и DNS
+
+<img src="configs/happ/qr-code.png" width="360" alt="Профиль Happ">
+
+**V2Box** · Ссылка на импорт правил
+
+<img src="configs/v2box/qr-code.png" width="360" alt="Правила V2Box">
+
+**v2rayNG** · Сканируйте в разделе маршрутизации
+
+<img src="configs/v2ray/qr-code.png" width="320" alt="Правила v2rayNG">
 
 </details>
-
-**Другие клиенты** · [Xray](configs/xray/routing.json) · [sing-box](configs/sing-box/routing.json) · [Mihomo](configs/mihomo/routing.yaml) · [Как объединить с существующим профилем](configs/README.md)
-
-Это фрагменты правил. Перед применением сохраните текущую конфигурацию, проверьте имена выходов и подключите нужные базы.
-
-**macOS** · [Команды для Terminal](docs/diagnostics/macos.md) · [Скрипт диагностики](scripts/macos/vpn-check.sh)
 
 ## Как выбирается маршрут
 
@@ -47,9 +70,9 @@ flowchart TD
 
 Одно приложение может пользоваться несколькими серверами. Проверяйте отдельно авторизацию, API и видеопоток.
 
-## Настройка вручную
+### Правила маршрутизации
 
-В Happ откройте **Edit rules → Direct**. В других клиентах используйте эквивалентные правила. Ниже приведён синтаксис Xray.
+В Happ откройте **Edit rules → Direct**. В V2Box и v2rayN/NG можно [импортировать эти же правила](configs/README.md). При ручной настройке разделите домены и IP на две группы.
 
 ```text
 geosite:category-ru
@@ -68,6 +91,8 @@ geoip:private
 **GeoSite**[^site] проверяет имя, **GeoIP**[^ip] — адрес. Если приложение обращается сразу по IP, клиент может выбрать маршрут даже без доменного имени.
 
 **Proxy** и **Block** оставьте пустыми. Если иностранный сайт попал в Direct из-за российского узла CDN, добавьте его домен, например `domain:example.org`, в Proxy перед Direct. Для блокировки рекламы можно добавить `geosite:category-ads-all` в Block. При проблемах с авторизацией проверьте работу без этого правила.
+
+## Ручная настройка
 
 ### Параметры профиля
 
@@ -89,7 +114,7 @@ geoip:private
 
 Проверить состав категорий можно в списках [российских сервисов](https://github.com/v2fly/domain-list-community/blob/master/data/category-ru), [доменных зон](https://github.com/v2fly/domain-list-community/blob/master/data/tld-ru), [банков](https://github.com/v2fly/domain-list-community/blob/master/data/category-bank-ru), [госуслуг](https://github.com/v2fly/domain-list-community/blob/master/data/category-gov-ru) и [маркетплейсов](https://github.com/v2fly/domain-list-community/blob/master/data/category-ecommerce-ru).
 
-## Раздельный DNS
+### Раздельный DNS
 
 DNS[^dns] определяет IP по имени сайта. DoH[^doh] шифрует запрос до выбранного DNS-сервера. Оператор этого сервера видит запрашиваемое имя.
 
@@ -102,7 +127,7 @@ DNS[^dns] определяет IP по имени сайта. DoH[^doh] шифр
 > [!IMPORTANT]
 > Меняйте DoH URL и IP вместе. Например, имя dns.google с адресом 77.88.8.8 Яндекса может вызвать ошибку проверки TLS-сертификата. Для Яндекса в URL действительно используется слово dot при типе DoH.
 
-## Производительность
+### Производительность
 
 | Стратегия Xray | Когда выполняется поиск IP для маршрутизации |
 |---|---|
@@ -112,16 +137,18 @@ DNS[^dns] определяет IP по имени сайта. DoH[^doh] шифр
 
 Direct разгружает удалённый VPN-сервер. В TUN-режиме клиент всё ещё может обрабатывать эти пакеты локально. При задержках сравните AsIs и IPIfNonMatch в одной сети. Для экономии памяти оставьте оптимизацию геобаз включённой и отключите подробные логи после диагностики.
 
-## Чек-лист настройки
+## Проверка
+
+### Перед подключением
 
 - [ ] Выбран режим правил с Proxy по умолчанию.
 - [ ] Обе геобазы загружены и содержат нужные категории.
 - [ ] Российские домены, IP и локальные сети добавлены в Direct.
 - [ ] Явные исключения имеют нужный приоритет.
 - [ ] В каждой паре DoH имя и IP соответствуют одному сервису.
-- [ ] Профиль активен, после изменения правил VPN переподключён.
+- [ ] Профиль выбран. После изменения правил переподключите VPN.
 
-## Чек-лист проверки
+### После подключения
 
 Запишите исходный IP без VPN. Включите зарубежный сервер, оставаясь в той же сети, и откройте сайты заново.
 
@@ -169,13 +196,15 @@ bash scripts/macos/vpn-check.sh
 | Нет доступа к домашней сети | Проверьте private-правила и разрешение локальной сети |
 | Изменение профиля не влияет на маршруты | Проверьте встроенные правила полной JSON-конфигурации поставщика |
 
-## Ограничения
+### Ограничения
 
 Геобазы могут устаревать. Российские компании могут размещать ресурсы за рубежом и наоборот. С правилом geoip:ru зарубежный домен на российском IP тоже может уйти напрямую. Если риск нежелателен, уберите это правило и оставьте только нужные доменные категории и локальные исключения. Все домены зоны .ru в category-ru по-прежнему будут открываться напрямую.
 
 Сайт с маршрутом Direct видит выходной IP провайдера. Некоторые приложения используют собственный DNS. Результат проверки нескольких сайтов нельзя переносить на все соединения.
 
-## Глоссарий
+## Справочник
+
+### Глоссарий
 
 | Термин | Что означает |
 |---|---|
@@ -189,9 +218,9 @@ bash scripts/macos/vpn-check.sh
 | DoT / DoU | DNS через TLS или обычные DNS-запросы через UDP без встроенного шифрования |
 | DNS Leak | Уход DNS-запроса по непредусмотренному пути или к неожиданному резолверу |
 
-## Документация
+### Документация
 
-[Happ](https://www.happ.su/main/ru/dev-docs/routing) · [Конструктор Happ](https://routing.happ.su/ru) · [Xray Routing](https://xtls.github.io/ru/config/routing.html) · [Xray DNS](https://xtls.github.io/ru/config/dns.html) · [sing-box](https://sing-box.sagernet.org/configuration/route/) · [Mihomo](https://wiki.metacubex.one/config/rules/) · [Cloudflare](https://developers.cloudflare.com/1.1.1.1/) · [Яндекс DNS](https://dns.yandex.ru/) · [Google DNS](https://developers.google.com/speed/public-dns/)
+[Инструкции по импорту](configs/README.md) · [Happ](https://www.happ.su/main/ru/dev-docs/routing) · [Конструктор Happ](https://routing.happ.su/ru) · [Xray Routing](https://xtls.github.io/ru/config/routing.html) · [Xray DNS](https://xtls.github.io/ru/config/dns.html) · [sing-box](https://sing-box.sagernet.org/configuration/route/) · [Mihomo](https://wiki.metacubex.one/config/rules/) · [Cloudflare](https://developers.cloudflare.com/1.1.1.1/) · [Яндекс DNS](https://dns.yandex.ru/) · [Google DNS](https://developers.google.com/speed/public-dns/)
 
 [Лицензия MIT](LICENSE)
 
