@@ -7,14 +7,14 @@
 | Client | Format |
 |---|---|
 | [Happ](#happ) | Routing and DNS profile via link or QR code |
-| [V2Box](#v2box) | v2box:// link for iOS and macOS |
+| [V2Box](#v2box) | [Two RU rules and built-in LAN entries](v2box.md) |
 | [v2rayN](#v2rayn) | JSON array from a file, URL or clipboard |
 | [v2rayNG](#v2rayng) | JSON array from the clipboard or a QR code |
 | [Xray](#xray) · [sing-box](#sing-box) · [Mihomo](#mihomo) | Snippets for an existing configuration |
 
 Back up your current rules and keep your subscription in place. Configure DNS separately for every client except Happ. These files contain no VPN server credentials.
 
-The two Direct rules match domains and IPs independently. Set Proxy as the default outbound for all other connections. Start with `IPIfNonMatch` if your client supports it. Check the [geo databases](../README.md#geo-databases) and update them if any categories are missing.
+Direct rules match domains and IPs independently. Set Proxy as the default outbound for all other connections. Start with `IPIfNonMatch` if your client supports it. Check the [geo databases](../README.md#geo-databases) and update them if any categories are missing.
 
 ## Happ
 
@@ -27,14 +27,11 @@ See the [Happ routing documentation](https://www.happ.su/main/dev-docs/routing).
 
 ## V2Box
 
-**iOS and macOS** · [Copy the link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) · [QR code](../../configs/v2box/qr-code.png) · [View JSON](../../configs/v2box/rules.json)
+**[V2Box setup by screen on Mac and iPhone](v2box.md)** · [Import link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) · [QR code](../../configs/v2box/qr-code.png) · [JSON](../../configs/v2box/rules.json)
 
-1. Open the text file and copy the entire line beginning with `v2box://routes?multi=`. Choose Raw if GitHub displays a file preview.
-2. Open **Home → Routing** and turn on **Enable Routing**. Use the inward arrow to import from the clipboard. Alternatively, open the copied link in Safari and confirm that you want to open V2Box. The QR code encodes the same link.
-3. Check that **RU Direct - Domains** and **RU Direct - IP** are enabled with the direct outbound. Verify that the app kept the `geosite:` and `geoip:` prefixes. If the databases fail to load, check **Geo Assets**.
-4. Check for other rules that send all traffic through Direct. Select your server and reconnect.
-
-The format follows a [community V2Box example](https://github.com/NikitaNekhay/vpn-routing-rules). Link support varies by version. For manual setup, see the [routing rules](../README.md#routing-rules).
+1. Check GeoSite and GeoIP in **Settings → Routing → Geo Assets**. Select `IPIfNonMatch` under **Route Settings → Domain Strategy**.
+2. Enable the built-in **direct** entries for `geosite:private` and `geoip:private`. [Import the two RU entries](v2box.md#import) or use [Add Rule](v2box.md#filling-in-add-rule).
+3. Check the **RU - Sites** and **RU - IP** switches. Reconnect and [compare IPs](v2box.md#verification). Configure [DNS](v2box.md#dns) and [Tunnel Settings](v2box.md#tunnel) separately.
 
 ## v2rayN
 

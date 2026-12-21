@@ -24,6 +24,8 @@ Back up your current rules. You need a server or an active subscription. If your
 
 ### General setup
 
+**V2Box on Mac or iPhone** — start with [Settings → Routing](docs/v2box.md).
+
 1. Open routing settings and enable rule-based routing. Set **Proxy** as the default for unmatched connections. In Happ, turn on **Global Proxy**.
 2. Update the [geo databases](#geo-databases). For clients that support Xray syntax, create two independent **Direct** rules. Use `geosite:category-ru` and `geosite:private` for domains, and `geoip:ru` and `geoip:private` for IPs. Either rule can match.
 3. Leave the **Block** and **Proxy** exception lists empty. If available, set **Domain Strategy** to `IPIfNonMatch`.
@@ -37,7 +39,7 @@ Select the app name for instructions. For clipboard import, copy the entire cont
 | App and instructions | What to import | QR code |
 |---|---|---|
 | [Happ](docs/import.md#happ) | Copy the [profile link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/happ/deeplink.txt) for routing and DNS | [Happ](../configs/happ/qr-code.png) |
-| [V2Box for iOS and macOS](docs/import.md#v2box) | Copy the [import link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) into Routing | [V2Box](../configs/v2box/qr-code.png) |
+| [V2Box for iOS and macOS](docs/v2box.md) | Copy the [import link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) for two RU rules. [Enable private entries and check DNS](docs/v2box.md#rules) | [V2Box](../configs/v2box/qr-code.png) |
 | [v2rayN for desktop](docs/import.md#v2rayn) | Import the [JSON file](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) or paste its contents | — |
 | [v2rayNG for Android](docs/import.md#v2rayng) | Paste the [JSON array](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) in Routing Settings | [v2rayNG](../configs/v2ray/qr-code.png) |
 
@@ -55,7 +57,7 @@ After import, check that Proxy is the default outbound and reconnect. [Yandex](h
 
 <img src="../configs/happ/qr-code.png" width="360" alt="Happ profile">
 
-**V2Box** · Routing import link
+**V2Box** · Two RU rules only. [V2Box setup](docs/v2box.md)
 
 <img src="../configs/v2box/qr-code.png" width="360" alt="V2Box rules">
 
@@ -151,7 +153,7 @@ In the `diff` output, lines with `-` show the baseline and lines with `+` show t
 
 ### Routing rules
 
-In Happ, open **Edit rules → Direct**. In V2Box, v2rayN and v2rayNG, you can [import the same rules](docs/import.md). When entering rules manually, keep domains and IPs in separate groups.
+In Happ, open **Edit rules → Direct**. In [V2Box](docs/v2box.md), enable both built-in private rules and add two RU entries. For v2rayN and v2rayNG, use [import](docs/import.md). When entering rules manually, keep domains and IPs in separate groups.
 
 ```text
 geosite:category-ru
@@ -173,6 +175,8 @@ Start with **Proxy** and **Block** empty. If a foreign service uses a Russian CD
 
 ### Profile settings
 
+These settings apply to Happ. [V2Box](docs/v2box.md) has individual rule switches.
+
 | Setting | Recommended value | Effect |
 |---|---|---|
 | Default outbound | Proxy | Handles connections that match no rules |
@@ -192,6 +196,8 @@ In some clients, Global mode sends every connection through a single outbound. C
 Inspect the lists for [Russian services](https://github.com/v2fly/domain-list-community/blob/master/data/category-ru), [top-level domains](https://github.com/v2fly/domain-list-community/blob/master/data/tld-ru), [banks](https://github.com/v2fly/domain-list-community/blob/master/data/category-bank-ru), [government services](https://github.com/v2fly/domain-list-community/blob/master/data/category-gov-ru) and [marketplaces](https://github.com/v2fly/domain-list-community/blob/master/data/category-ecommerce-ru).
 
 ### Split DNS
+
+The table applies to Happ. [V2Box → DNS](docs/v2box.md#dns) has two addresses and a separate protocol selector.
 
 DNS[^dns] looks up an IP address for a hostname. DoH[^doh] encrypts queries on their way to the resolver. The resolver operator can see the names you request.
 

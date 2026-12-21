@@ -1,27 +1,25 @@
 [
   {
-    "name": "route.2C550FE1-A330-4491-A4F6-48A2158F05B5",
+    "name": "route.5DA89B7D-C032-5815-9BF4-7A2BCD800187",
     "type": "Domain",
     "tag": "direct",
     "matchMode": "full",
-    "remark": "RU Direct - Domains",
+    "remark": "RU - Sites",
     "isEnable": true,
     "list": [
-      "geosite:private",
       "geosite:category-ru"
     ],
     "listIP": []
   },
   {
-    "name": "route.2CE2FF74-2989-4881-AF0D-DB76CFF6FDB8",
+    "name": "route.CECEC826-F3DF-5520-9F55-5BF45DF00591",
     "type": "IP",
     "tag": "direct",
     "matchMode": "full",
-    "remark": "RU Direct - IP",
+    "remark": "RU - IP",
     "isEnable": true,
     "list": [],
     "listIP": [
-      "geoip:private",
       "geoip:ru"
     ]
   }

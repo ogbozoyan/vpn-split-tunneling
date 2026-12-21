@@ -24,6 +24,8 @@
 
 ### Общая настройка
 
+**V2Box на Mac или iPhone** — начните с [Settings → Routing](docs/v2box.md).
+
 1. Откройте настройки маршрутизации и включите режим правил. Выберите **Proxy** для всех соединений без совпадений. В Happ для этого включите **Global Proxy**.
 2. Обновите [геобазы](#геобазы). Если клиент поддерживает формат Xray, добавьте в **Direct** две независимые группы. Для доменов укажите `geosite:category-ru` и `geosite:private`, для IP — `geoip:ru` и `geoip:private`. Достаточно совпадения с одной группой.
 3. Оставьте списки исключений **Block** и **Proxy** пустыми. Если доступна настройка **Domain Strategy**, начните с `IPIfNonMatch`.
@@ -37,7 +39,7 @@
 | Приложение и инструкция | Что импортировать | QR-код |
 |---|---|---|
 | [Happ](docs/import.md#happ) | [Строка для буфера](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/happ/deeplink.txt) с правилами и DNS | [Happ](../configs/happ/qr-code.png) |
-| [V2Box для iOS и macOS](docs/import.md#v2box) | [Строка для буфера](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) в разделе Routing | [V2Box](../configs/v2box/qr-code.png) |
+| [V2Box для iOS и macOS](docs/v2box.md) | [Строка для буфера](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) для двух правил RU. [Включить private и проверить DNS](docs/v2box.md#правила) | [V2Box](../configs/v2box/qr-code.png) |
 | [v2rayN для компьютера](docs/import.md#v2rayn) | [Файл JSON](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) или его содержимое | — |
 | [v2rayNG для Android](docs/import.md#v2rayng) | [Содержимое JSON](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2ray/rules.json) в настройках маршрутизации | [v2rayNG](../configs/v2ray/qr-code.png) |
 
@@ -55,7 +57,7 @@
 
 <img src="../configs/happ/qr-code.png" width="360" alt="Профиль Happ">
 
-**V2Box** · Ссылка на импорт правил
+**V2Box** · Только два правила RU. [Настройка V2Box](docs/v2box.md)
 
 <img src="../configs/v2box/qr-code.png" width="360" alt="Правила V2Box">
 
@@ -151,7 +153,7 @@ diff -u baseline.txt vpn-report.txt
 
 ### Правила маршрутизации
 
-В Happ откройте **Edit rules → Direct**. В V2Box и v2rayN/NG можно [импортировать эти же правила](docs/import.md). При ручной настройке разделите домены и IP на две группы.
+В Happ откройте **Edit rules → Direct**. В [V2Box](docs/v2box.md) включите встроенные правила private и добавьте два правила RU. Для v2rayN/NG доступен [импорт](docs/import.md). При ручной настройке разделите домены и IP на две группы.
 
 ```text
 geosite:category-ru
@@ -173,6 +175,8 @@ geoip:private
 
 ### Параметры профиля
 
+Значения ниже приведены для Happ. В [V2Box](docs/v2box.md) используются отдельные переключатели правил.
+
 | Параметр | Рекомендация | За что отвечает |
 |---|---|---|
 | Маршрут по умолчанию | Proxy | Выход для соединений без совпадений |
@@ -192,6 +196,8 @@ geoip:private
 Проверить состав категорий можно в списках [российских сервисов](https://github.com/v2fly/domain-list-community/blob/master/data/category-ru), [доменных зон](https://github.com/v2fly/domain-list-community/blob/master/data/tld-ru), [банков](https://github.com/v2fly/domain-list-community/blob/master/data/category-bank-ru), [госуслуг](https://github.com/v2fly/domain-list-community/blob/master/data/category-gov-ru) и [маркетплейсов](https://github.com/v2fly/domain-list-community/blob/master/data/category-ecommerce-ru).
 
 ### Раздельный DNS
+
+Таблица подходит для Happ. В [V2Box → DNS](docs/v2box.md#dns) два адреса и отдельный выбор протокола.
 
 DNS[^dns] определяет IP по имени сайта. DoH[^doh] шифрует запрос до выбранного DNS-сервера. Оператор этого сервера видит запрашиваемое имя.
 

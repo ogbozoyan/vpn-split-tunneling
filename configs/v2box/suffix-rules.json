@@ -1,0 +1,14 @@
+[
+  {
+    "name": "route.D0CD3ECE-930A-5216-9B53-4BA41FC2D995",
+    "type": "Domain",
+    "tag": "direct",
+    "matchMode": "regexp",
+    "remark": "RU - Suffix",
+    "isEnable": true,
+    "list": [
+      "\\.(ru|su|xn--p1ai)$"
+    ],
+    "listIP": []
+  }
+]
