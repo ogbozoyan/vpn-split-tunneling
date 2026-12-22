@@ -1,115 +1,83 @@
-[Русский](../../../ru/docs/diagnostics/macos.md) · **English** · [Back to the guide](../../README.md)
+# macOS diagnostics
 
-# Check routing on a Mac
+[Русский](../../../ru/docs/diagnostics/macos.md) · **English** ·
+[Browser check](../../README.md#verification)
 
-For a [quick IP check](../../README.md#ready-to-run-scripts), run two commands. If your browser uses the VPN but
-Terminal shows your ISP address, start with [proxy settings](#browser-and-terminal-show-different-ips).
+[vpn-check.sh](../../../scripts/macos/vpn-check.sh) contacts external sites and
+prints network settings.
+Redact IP addresses before sharing your reports.
 
-## Compare two runs
+## 1. Record your IP with the VPN off
 
-[vpn-check.sh](../../../scripts/macos/vpn-check.sh) contacts external sites and prints network settings. It uses tools
-included with macOS. The reports contain your IP addresses.
-
-[Download the project archive](https://github.com/ogbozoyan/vpn-split-tunneling/archive/refs/heads/main.zip), extract it
-and open the directory containing `README.md` and `scripts` in Terminal. Disconnect the VPN and save the first report.
+[Download the archive](https://github.com/ogbozoyan/vpn-split-tunneling/archive/refs/heads/main.zip)
+and extract it.
+In Terminal, open the folder containing `README.md` and `scripts`. Disconnect
+the VPN and run this command.
 
 ```bash
 bash scripts/macos/vpn-check.sh --lang en 2>&1 | tee baseline.txt
 ```
 
-Connect the VPN on the same network. Save a second report and compare the files.
+## 2. Run the check with the VPN on
+
+Stay on the same network. Connect to a VPN server outside Russia and run both
+commands in the same window.
 
 ```bash
 bash scripts/macos/vpn-check.sh --lang en 2>&1 | tee vpn-report.txt
 diff -u baseline.txt vpn-report.txt
 ```
 
-In the `diff` output, `-` marks lines from the first run and `+` marks lines from the second. Unchanged lines may be
-omitted.
+## 3. Compare the results
 
-| Report entry                          | What to look for                                                                                                                                   |
-|---------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------|
-| internet-lab.ru, whatismyip.ru        | Your ISP address stayed the same                                                                                                                   |
-| api.ipify.org, ifconfig.me, ipinfo.io | The address changed to the VPN exit IP                                                                                                             |
-| api6.ipify.org                        | If your ISP’s public IPv6 appears, check IPv6 routing. A failed request is inconclusive                                                            |
-| DoH                                   | `OK 200` means the server responded over HTTPS with the `application/dns-message` content type. Check the client log to see which resolver it used |
-| HTTP                                  | DNS, TCP and total all measure elapsed time from the start of the request. Don’t add them together                                                 |
+In the `diff` output, `-` marks lines from the first run and `+` marks lines
+from the second.
+If a line is missing, check `vpn-report.txt`. The comparison may omit identical
+lines.
 
-## Browser and Terminal show different IPs
+| Report entry | Expected result with the VPN on |
+| --- | --- |
+| internet-lab.ru, whatismyip.ru | Your ISP address stays the same |
+| api.ipify.org, ifconfig.me, ipinfo.io | The VPN exit IP appears |
+| api6.ipify.org | VPN IPv6. Check the tunnel if you see your ISP’s IPv6 |
+| DoH | `OK 200` means the resolver responded to the DNS over HTTPS test |
+| HTTP | Compare `total` for the same site. It includes DNS and TCP |
 
-`curl` can bypass the system proxy. Check the macOS proxy settings and the names of proxy variables in your shell.
+## Troubleshooting
+
+**One site times out.** Compare the other sites in the same row.
+A failed request tells you nothing about the route.
+
+**Browser and Terminal show different IPs.** Open
+[ipify](https://api.ipify.org/) in your browser and compare it
+with the same entry in the report. Your shell and browser may use different
+proxies. Check the macOS proxy settings
+and the names of proxy variables in your shell.
 
 ```bash
 scutil --proxy
-networksetup -getsocksfirewallproxy Wi-Fi
 env | grep -iE '^(https?|all|no)_proxy=' | cut -d= -f1
 ```
 
-If the client already listens on a local SOCKS port, replace `1080` with that port. You can leave LAN proxy sharing off.
+If your client already listens on a local SOCKS port, replace `1080` with that
+port and retry through the proxy.
 
 ```bash
 curl -q --proxy socks5h://127.0.0.1:1080 --max-time 10 https://api.ipify.org
 ```
 
-## Where does 2ip.ru redirect?
+**DoH works, but which resolver did my client use?** The script queries
+Cloudflare and Yandex itself.
+Look up the domain in the client log.
+[How to check DNS in V2Box](../v2box.md#dns).
 
-This command follows redirects and prints the final URL.
-
-```bash
-curl -q -sSL --max-time 15 -o /dev/null -w '%{url_effective}\n' https://2ip.ru/
-```
-
-## Which interface did macOS choose?
+**Both DNS servers use the same interface.** Compare the `interface` field in
+the output.
 
 ```bash
-networksetup -listallhardwareports
-scutil --nwi
-ifconfig | grep -A 5 '^utun'
-route -n get default
-route -n get 77.88.8.8
 route -n get 1.1.1.1
-netstat -rn -f inet
-netstat -rn -f inet6
+route -n get 77.88.8.8
 ```
 
-Both addresses can use the same `utun` interface. The VPN client receives packets through this interface before deciding
-which connections go direct.
-
-## Where do DNS queries go?
-
-```bash
-scutil --dns
-networksetup -getdnsservers Wi-Fi
-dscacheutil -q host -a name yandex.ru
-```
-
-The first two commands show DNS settings for macOS and the Wi-Fi service. Replace Wi-Fi if your service has another
-name. The last command prints the addresses for `yandex.ru`.
-
-### Query individual DNS servers
-
-These commands send plain DNS queries to the specified servers. Run them separately from any checks for background
-traffic.
-
-```bash
-dig @77.88.8.8 yandex.ru +tries=1 +time=3
-dig @1.1.1.1 google.com +tries=1 +time=3
-```
-
-### Watch connections
-
-Use `nettop` or `lsof -nP -iTCP -sTCP:ESTABLISHED` to inspect connections. Use `tcpdump` to check a specific interface.
-
-Replace `en0` with the device name from `networksetup`. Run one command at a time, open a site in the browser and press
-Ctrl+C to stop.
-
-```bash
-sudo tcpdump -ni en0 'udp port 53 or tcp port 53'
-sudo tcpdump -ni en0 'host 77.88.8.8 and port 443'
-sudo tcpdump -ni en0 'host 1.1.1.1 and port 443'
-```
-
-The first command shows traffic on the standard DNS port. The other two show connections to Yandex and Cloudflare on
-port 443. The port alone cannot confirm DoH. Caching or VPN routing may keep a query off the physical interface.
-
-[curl manual](https://curl.se/docs/manpage.html) · [Apple packet trace guide](https://developer.apple.com/documentation/network/recording-a-packet-trace)
+Both can use the same `utun` interface. The VPN client then chooses `direct` or
+`proxy` for each connection.

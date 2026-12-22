@@ -1,26 +1,46 @@
 [
   {
-    "name": "route.5DA89B7D-C032-5815-9BF4-7A2BCD800187",
-    "type": "Domain",
-    "tag": "direct",
-    "matchMode": "full",
-    "remark": "RU - Sites",
-    "isEnable": true,
-    "list": [
-      "geosite:category-ru"
+    "enabled": true,
+    "id": "1F884BE4-CAA0-474F-AD41-F87FC302B1C3",
+    "ip": [
+      "geoip:private"
     ],
-    "listIP": []
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "Local Network, Private IP"
   },
   {
-    "name": "route.CECEC826-F3DF-5520-9F55-5BF45DF00591",
-    "type": "IP",
-    "tag": "direct",
-    "matchMode": "full",
-    "remark": "RU - IP",
-    "isEnable": true,
-    "list": [],
-    "listIP": [
+    "domain": [
+      "geosite:private"
+    ],
+    "enabled": true,
+    "id": "91EE55EB-538B-4DB4-872B-F5F038DD4FEA",
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "Local Network, Private DOMAIN"
+  },
+  {
+    "domain": [
+      "geosite:category-ru"
+    ],
+    "enabled": true,
+    "id": "B6867A6C-1E79-43AC-ACC4-2D2A0B49CB05",
+    "ip": [
+    ],
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "RU - Sites"
+  },
+  {
+    "domain": [
+    ],
+    "enabled": true,
+    "id": "22322CF0-1E32-4140-B75C-FD1ADA4133EB",
+    "ip": [
       "geoip:ru"
-    ]
+    ],
+    "locked": false,
+    "outboundTag": "direct",
+    "remarks": "RU - IP"
   }
 ]

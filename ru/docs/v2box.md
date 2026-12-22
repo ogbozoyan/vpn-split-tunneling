@@ -1,107 +1,104 @@
-**Русский** · [English](../../eng/docs/v2box.md) · [К руководству](../../README.md)
-
 # V2Box на Mac и iPhone
 
-В **Settings → Routing** нужны четыре включённых правила. Два уже есть в V2Box, ещё два
-добавляет [ссылка импорта](#импорт). Подписка остаётся прежней.
+**Русский** · [English](../../eng/docs/v2box.md) ·
+[Все клиенты](../../README.md)
 
-## Правила
+Сохраните копию правил. Для первого запуска достаточно настроить маршруты.
 
-1. Сохраните текущие настройки. Если в списке остались старые **RU Direct - Domains** и **RU Direct - IP**, выключите их
-   на время проверки.
-2. Откройте **Settings → Routing → Geo Assets** и обновите [GeoSite и GeoIP](../../README.md#геобазы).
-3. В **Route Settings → Domain Strategy** выберите `IPIfNonMatch`. Тогда V2Box сможет проверить IP, если имя сайта не
-   подошло ни под одно правило.
-4. В списке **Move to order routes** найдите `geosite:private` и `geoip:private` по мелкой подписи под названием.
-   Включите обе строки с выходом `direct`. Правила для Китая, Google и блокировки UDP 443 оставьте выключенными, если
-   они вам не нужны.
+## Настройка
 
-Если встроенных строк нет, добавьте их через **Add Rule**. Укажите `geosite:private` в **Domain** одной записи и
-`geoip:private` в **IP** другой. Для обеих выберите **direct**.
+1. В **Settings → Routing → Geo Assets** обновите **GeoSite** и **GeoIP**.
+2. Вернитесь в **Routing**. Выберите **Domain Strategy → IPIfNonMatch**.
+3. Включите два встроенных правила **Local Network** из таблицы ниже.
+4. Скопируйте [строку импорта][import] целиком, начиная с `v2box://`. Вставьте
+   в адресную строку Safari и подтвердите открытие V2Box. На телефоне можно
+   отсканировать [QR-код](../../configs/v2box/qr-code.png) с другого экрана.
+5. В **Settings → Routing** включите **RU - Sites** и **RU - IP**.
+   Через **Edit** расположите все четыре правила выше общих. Для каждого
+   выберите `direct`. Дубликаты выключите.
 
-## Импорт
+| Remarks                       | Domain                | IP              |
+|-------------------------------|-----------------------|-----------------|
+| Local Network, Private IP     | —                     | `geoip:private` |
+| Local Network, Private DOMAIN | `geosite:private`     | —               |
+| RU - Sites                    | `geosite:category-ru` | —               |
+| RU - IP                       | —                     | `geoip:ru`      |
 
-[Строка для копирования](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) · [QR-код](../../configs/v2box/qr-code.png) · [JSON](../../configs/v2box/rules.json)
+**Не хватает правила?** Нажмите **Add Rule → Outbound Tag → direct**.
+Скопируйте значения из таблицы. Прочерк — пустое поле. Если V2Box добавляет
+`geosite:` или `geoip:`, вводите только часть после двоеточия.
 
-Скопируйте всю строку `v2box://routes?multi=…` и откройте её в Браузере. Подтвердите переход в V2Box. В **Settings →
-Routing** должны появиться **RU - Sites** и **RU - IP**.
+## Проверка
 
-Если обе записи появились, сверьте их с таблицей и пропустите ручной ввод.
-Поддержка [этого формата ссылки](https://github.com/NikitaNekhay/vpn-routing-rules) зависит от версии клиента.
+1. Без VPN запишите IPv4 на [Яндексе](https://yandex.ru/internet/) и
+   [ipify](https://api.ipify.org/).
+2. Подключитесь к зарубежному серверу и обновите обе страницы в той же сети.
 
-### Как заполнить Add Rule
+**Готово**, если Яндекс показывает прежний IP, а ipify — IP VPN.
+[Другой результат?](../../README.md#если-что-то-пошло-не-так)
 
-Нажмите **Add Rule** для каждой недостающей записи. Выберите **Outbound Tag → direct**. Прочерк означает пустое поле.
-Порт и протокол оставьте без ограничений.
+## DNS
 
-| Remarks    | Domain                | IP         |
-|------------|-----------------------|------------|
-| RU - Sites | `geosite:category-ru` | —          |
-| RU - IP    | —                     | `geoip:ru` |
+Если нужен DNS через HTTPS (DoH), добавьте [Cloudflare][cloudflare].
+Если текущий DNS устраивает, пропустите этот раздел.
 
-Включите обе записи. Через **Edit** переместите их ниже правил `private` и выше общих правил, которые могут сработать
-раньше. Переподключитесь к VPN и [сравните IP](../../README.md#проверка).
+1. В **Settings → DNS → Add Dns Server** выберите **Type → DNS-over-HTTPS**.
+2. В **Server URL** укажите `https://cloudflare-dns.com/dns-query`.
+   В поле IP оставьте `1.1.1.1` и через **+** добавьте `1.0.0.1`.
+3. Нажмите **Save**, отметьте новую запись и переподключитесь.
+   Если названия совпадают, сверяйте **Server URL**.
+4. В **Settings → Diagnostics → Active VPN DNS Configuration** проверьте
+   **Type**. Ожидается `DNS-over-HTTPS`. Видите `DNS-over-UDP`?
+   В списке DNS выберите **DoH** вместо **DoU** и переподключитесь.
 
-## Если правила не сработали
+**Remote/Domestic Servers** настраиваются отдельно. Например, Remote —
+`1.1.1.1` (Cloudflare), Domestic — `77.88.8.8` (Яндекс). Для проверки конкретного
+домена включите **DNS Options → DNS Log**.
 
-**Яндекс показывает IP сервера.** Проверьте подпись под **RU - Sites**. Она должна выглядеть как `geosite:category-ru`.
-Если редактор сам добавляет `geosite:`, введите только `category-ru`. Образец есть в строке `geosite:cn`.
+## Если что-то пошло не так
 
-**В журнале ошибка загрузки category-ru.** Если обновление GeoSite не помогло, выключите **RU - Sites**. Вместо него
-добавьте **RU - Suffix** с выходом `direct`
-через [ссылку](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/suffix-deeplink.txt)
-или [QR-код](../../configs/v2box/suffix-qr-code.png).
+### Показывает Verify Certificate
 
-Для ручного ввода выберите режим `regexp` и вставьте [выражение из правила](../../configs/v2box/suffix-rules.json) без
-префикса. В поле для полных правил Xray добавьте `regexp:` перед выражением.
+1. При предупреждении для `1.0.0.1:443` или `1.1.1.1:443` нажмите **Cancel**.
+   Оставьте **Always Trust** и **AllowInsecure** выключенными.
+2. Если в **Server URL** указан IP, попробуйте [DoH с доменным именем](#dns).
+   Остальные параметры оставьте прежними.
+3. Если предупреждение повторяется, восстановите прежний DNS и переподключитесь.
+   На рабочем Mac обратитесь к администратору.
+
+Если вы сами сохранили исключение, откройте [Связку ключей][trust] →
+**login → Certificates → cloudflare-dns.com**.
+В разделе **Trust** выберите **Use System Defaults**.
+
+### Не загружается category-ru
+
+Обновите [геобазы](../../README.md#геобазы). Если ошибка осталась, выключите
+**RU - Sites**. Добавьте **RU - Suffix** через [ссылку][suffix] или
+[QR-код](../../configs/v2box/suffix-qr-code.png).
+Для ручного ввода выберите `direct` и режим `regexp` в поле домена.
 
 ```text
 \.(ru|su|xn--p1ai)$
 ```
 
-Такое правило охватывает только .ru, .su и .рф. Для `vk.com` оно не сработает. Оставьте **RU - IP** включённым, если
-GeoIP загрузился.
+Правило охватывает только `.ru`, `.su` и `.рф`. Для `vk.com` оно не сработает.
+Если GeoIP загрузился, оставьте **RU - IP** включённым.
 
-**Зарубежный сайт открывается напрямую.** Отключите **RU - IP** и повторите тест. Если маршрут изменился, адрес сайта
-попал в российский диапазон. Для одного сайта можно добавить правило `proxy` выше **RU - IP**.
+### Как посмотреть маршрут сайта
 
-## DNS
+1. В **Settings → Diagnostics** включите **Enable Logging** и выберите
+   **Log Level → debug**.
+2. Переподключитесь, откройте сайт и найдите его домен в **Show Logs**. Ищите
+   `direct` или `proxy`.
+3. Выключите подробный журнал. Перед публикацией скройте IP, ключи и ссылки
+   подписки.
 
-| Поле                      | Значение                                         |
-|---------------------------|--------------------------------------------------|
-| Remote DNS Server         | `1.1.1.1`                                        |
-| Domestic DNS Server       | `77.88.8.8` для Яндекса или `8.8.8.8` для Google |
-| Список под Add Dns Server | `DoH: 1.1.1.1` для DNS через HTTPS               |
-| Query Strategy            | `UseIP` для IPv4 и IPv6                          |
-| FakeDNS                   | OFF для проверки с реальными IP                  |
+### Не открывается роутер
 
-После переподключения откройте **Settings → Diagnostics → Active VPN DNS Configuration**. Если в **Type** осталось
-`DNS-over-UDP`, проверьте, какую строку вы отметили — DoU или DoH.
+Проверьте оба правила `private`. В **Tunnel Settings** проверьте
+**Include Local Networks** и **Enforce Routes**.
 
-**Type** показывает протокол DNS активного VPN. Чтобы узнать, обрабатывает ли Яндекс запросы к российским сайтам, нужны
-записи о выборе DNS в журнале. Список **Device DNS Servers** показывает системные адреса.
-
-В **DNS Options** оставьте **Disable Cache** выключенным, чтобы работал кэш. Выключенные **Disable Fallback** и
-**Disable Fallback If Match** разрешают резервные запросы.
-
-## Туннель
-
-Менять **Use Xray TUN**, лимит памяти, **Mux** и **XHTTP Optimization** для этих правил не требуется. **AllowInsecure**
-оставьте выключенным, чтобы клиент проверял сертификаты.
-
-Если недоступен домашний роутер, проверьте **Include Local Networks** и **Enforce Routes** в **Tunnel Settings**. Для
-сравнения IP используйте одну сеть. Включать **WiFi + Cellular** или раздачу прокси через **Share SOCKS5 & HTTP Proxy**
-не нужно.
-
-## Проверка
-
-Если [результаты в браузере](../../README.md#пошаговая-проверка-в-браузере) не совпали с ожидаемыми, проверьте
-конкретный запрос.
-
-1. В **Settings → Diagnostics** включите **Enable Logging** и выберите **Log Level → debug**. Для проверки DNS
-   дополнительно включите **DNS Options → DNS Log**.
-2. Переподключитесь, откройте проблемный сайт и найдите его домен в **Show Logs**. Ищите выход `direct` или `proxy` и
-   ошибки загрузки геобаз.
-3. Отключите подробное логирование. Если передаёте фрагмент журнала, скройте адреса, ключи и ссылки подписки.
-
-[Проверка в Терминале macOS](diagnostics/macos.md) · [История версий V2Box](https://apps.apple.com/gb/app/v2box-v2ray-client/id6446814690?platform=mac)
+[import]: https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt
+[suffix]: https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/suffix-deeplink.txt
+[cloudflare]: https://developers.cloudflare.com/1.1.1.1/infrastructure/network-operators/#available-endpoints
+[trust]: https://support.apple.com/ru-ru/guide/keychain-access/kyca11871/mac

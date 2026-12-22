@@ -1,107 +1,104 @@
-[Русский](../../ru/docs/v2box.md) · **English** · [Back to the guide](../README.md)
-
 # V2Box on Mac and iPhone
 
-You need four enabled rules in **Settings → Routing**. V2Box includes two of them. The [import link](#import) adds the
-other two. Keep your existing subscription.
+[Русский](../../ru/docs/v2box.md) · **English** · [All clients](../README.md)
 
-## Rules
+Back up your current rules. Start with routing and keep your DNS settings.
 
-1. Back up your settings. If you have the older **RU Direct - Domains** and **RU Direct - IP** entries, disable them
-   while testing.
-2. Open **Settings → Routing → Geo Assets** and update [GeoSite and GeoIP](../README.md#geo-databases).
-3. Under **Route Settings → Domain Strategy**, choose `IPIfNonMatch`. This lets V2Box check the IP if no rule matches
-   the hostname.
-4. Under **Move to order routes**, look for `geosite:private` and `geoip:private` in the small print below the rule
-   names. Enable both `direct` entries. Leave the China, Google and UDP 443 blocking rules off unless you need them.
+## Setup
 
-If the built-in entries are missing, use **Add Rule**. Enter `geosite:private` in **Domain** for one entry and
-`geoip:private` in **IP** for the other. Choose **direct** for both.
+1. Open **Settings → Routing → Geo Assets**. Update **GeoSite** and **GeoIP**.
+2. Go back to **Routing**. Set **Domain Strategy → IPIfNonMatch**.
+3. Enable the two built-in **Local Network** rules in the table below.
+4. Copy the full [import link][import] starting with `v2box://`. Paste it into
+   Safari’s address bar and confirm opening V2Box. On a phone, you can scan
+   the [QR code](../../configs/v2box/qr-code.png) from another screen.
+5. In **Settings → Routing**, enable **RU - Sites** and **RU - IP**. Use
+   **Edit** to move all four rules above broader rules. Set each to `direct`
+   and disable duplicates.
 
-## Import
+| Remarks                       | Domain                | IP              |
+|-------------------------------|-----------------------|-----------------|
+| Local Network, Private IP     | —                     | `geoip:private` |
+| Local Network, Private DOMAIN | `geosite:private`     | —               |
+| RU - Sites                    | `geosite:category-ru` | —               |
+| RU - IP                       | —                     | `geoip:ru`      |
 
-[Copy the link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt) · [QR code](../../configs/v2box/qr-code.png) · [JSON](../../configs/v2box/rules.json)
+**Missing a rule?** Select **Add Rule → Outbound Tag → direct**.
+Use the table above and leave fields marked with a dash blank. If V2Box adds
+`geosite:` or `geoip:` automatically, enter only the part after the colon.
 
-Copy the entire `v2box://routes?multi=…` line and open it in Safari. Confirm that you want to open V2Box. Look for
-**RU - Sites** and **RU - IP** in **Settings → Routing**.
+## Verification
 
-If both entries appear, check them against the table and skip manual entry. Support
-for [this link format](https://github.com/NikitaNekhay/vpn-routing-rules) varies by client version.
+1. With the VPN off, record the IPv4 addresses on
+   [Yandex](https://yandex.ru/internet/) and [ipify](https://api.ipify.org/).
+2. Connect to a VPN server outside Russia. Stay on the same network and refresh
+   both pages.
 
-### Filling in Add Rule
+**You’re done** if Yandex shows the original IP and ipify shows the VPN exit IP.
+[Different results?](../README.md#troubleshooting)
 
-Select **Add Rule** for each missing entry. Choose **Outbound Tag → direct**. Leave fields marked with a dash blank.
-Leave ports and protocols unrestricted.
+## DNS
 
-| Remarks    | Domain                | IP         |
-|------------|-----------------------|------------|
-| RU - Sites | `geosite:category-ru` | —          |
-| RU - IP    | —                     | `geoip:ru` |
+Follow these steps for [Cloudflare][cloudflare] DNS over HTTPS (DoH).
+Skip this section to keep your current resolver.
 
-Enable both entries. Use **Edit** to place them below the `private` rules and above any broader rule that might match
-first. Reconnect and [compare IP addresses](../README.md#verify-routing).
+1. Open **Settings → DNS → Add Dns Server**. Select **Type → DNS-over-HTTPS**.
+2. Set **Server URL** to `https://cloudflare-dns.com/dns-query`.
+   Keep `1.1.1.1` in the IP field and use **+** to add `1.0.0.1`.
+3. Tap **Save**, select the new entry and reconnect.
+   If two entries have the same label, check **Server URL**.
+4. Open **Settings → Diagnostics → Active VPN DNS Configuration**.
+   **Type** should read `DNS-over-HTTPS`. If you see `DNS-over-UDP`, select
+   **DoH** instead of **DoU** in the DNS list and reconnect.
+
+Configure **Remote/Domestic Servers** separately. For example, use `1.1.1.1`
+(Cloudflare) for Remote and `77.88.8.8` (Yandex) for Domestic.
+Enable **DNS Options → DNS Log** to check a specific domain.
 
 ## Troubleshooting
 
-**Yandex shows the VPN address.** Check the text below **RU - Sites**. It should read `geosite:category-ru`. If the
-editor adds `geosite:` automatically, enter only `category-ru`. Use the built-in `geosite:cn` entry as a model.
+### Kaspersky shows Verify Certificate
 
-**The log says category-ru failed to load.** If updating GeoSite did not help, disable **RU - Sites**. Replace it with
-**RU - Suffix** using the `direct` outbound. Use
-the [link](https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/suffix-deeplink.txt)
-or [QR code](../../configs/v2box/suffix-qr-code.png).
+1. If the warning names `1.0.0.1:443` or `1.1.1.1:443`, choose **Cancel**. Leave
+   **Always Trust** and **AllowInsecure** off.
+2. If **Server URL** uses an IP address, try [DoH with a hostname](#dns). Keep
+   other settings unchanged.
+3. If the warning returns, restore your previous DNS and reconnect. On a managed
+   Mac, contact your administrator.
 
-For manual entry, select `regexp` mode and paste the [rule expression](../../configs/v2box/suffix-rules.json) without a
-prefix. In a raw Xray rule field, prepend `regexp:` instead.
+If you saved an exception yourself, open [Keychain Access][trust] →
+**login → Certificates → cloudflare-dns.com**.
+Under **Trust**, choose **Use System Defaults**.
+
+### Failed to load category-ru
+
+Update the [geo databases](../README.md#geo-databases). If the error persists,
+disable **RU - Sites**. Add **RU - Suffix** via the [import link][suffix] or
+[QR code](../../configs/v2box/suffix-qr-code.png).
+For manual entry, select `direct` and use `regexp` mode in the domain field.
 
 ```text
 \.(ru|su|xn--p1ai)$
 ```
 
-This covers only .ru, .su and .рф. It misses names such as `vk.com`. Keep **RU - IP** enabled if GeoIP loaded
-successfully.
+This matches only `.ru`, `.su` and `.рф`. It misses domains such as `vk.com`.
+Keep **RU - IP** on if GeoIP loaded.
 
-**A foreign site goes direct.** Disable **RU - IP** and try again. If the route changes, the site’s IP matched a Russian
-range. To make an exception for one site, add a `proxy` rule for its domain above **RU - IP**.
+### Trace a site’s route
 
-## DNS
+1. Open **Settings → Diagnostics**, turn on **Enable Logging** and select
+   **Log Level → debug**.
+2. Reconnect, visit the site and find its hostname in **Show Logs**. Look for
+   `direct` or `proxy`.
+3. Turn off verbose logging. Redact IPs, keys and subscription links before
+   sharing logs.
 
-Test routing with your current DNS settings first. To use Cloudflare and Yandex, open **Settings → DNS**. Set the two
-addresses separately from the protocol selector below **Add Dns Server**.
+### Router unreachable
 
-| Field                     | Value                                          |
-|---------------------------|------------------------------------------------|
-| Remote DNS Server         | `1.1.1.1`                                      |
-| Domestic DNS Server       | `77.88.8.8` for Yandex or `8.8.8.8` for Google |
-| List below Add Dns Server | `DoH: 1.1.1.1` for DNS over HTTPS              |
-| Query Strategy            | `UseIP` for IPv4 and IPv6                      |
-| FakeDNS                   | OFF for testing with real addresses            |
+Check both `private` rules. In **Tunnel Settings**, check
+**Include Local Networks** and **Enforce Routes**.
 
-Reconnect and open **Settings → Diagnostics → Active VPN DNS Configuration**. If **Type** still reads `DNS-over-UDP`,
-check whether you selected DoU or DoH.
-
-**Type** shows the active VPN’s DNS protocol. To find out whether Yandex handles queries for Russian sites, look for
-resolver selection in the log. **Device DNS Servers** lists the system’s DNS addresses.
-
-In **DNS Options**, leave **Disable Cache** off to keep caching enabled. Leaving **Disable Fallback** and **Disable
-Fallback If Match** off allows fallback queries.
-
-## Tunnel
-
-These rules require no changes to **Use Xray TUN**, the memory limit, **Mux** or **XHTTP Optimization**. Keep
-**AllowInsecure** off so the client verifies certificates.
-
-If you cannot reach your router, check **Include Local Networks** and **Enforce Routes** in **Tunnel Settings**. Use one
-network when comparing addresses. You can leave **WiFi + Cellular** and **Share SOCKS5 & HTTP Proxy** off.
-
-## Verification
-
-If the [browser checks](../README.md#step-by-step-browser-checks) give unexpected results, trace one request.
-
-1. In **Settings → Diagnostics**, turn on **Enable Logging** and select **Log Level → debug**. For DNS queries, also
-   enable **DNS Options → DNS Log**.
-2. Reconnect, visit the site and look up its hostname under **Show Logs**. Check for a `direct` or `proxy` outbound and
-   any database errors.
-3. Turn off verbose logging. Redact addresses, keys and subscription links before sharing any log excerpts.
-
-[Terminal checks on macOS](diagnostics/macos.md) · [V2Box release notes](https://apps.apple.com/gb/app/v2box-v2ray-client/id6446814690?platform=mac)
+[import]: https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/deeplink.txt
+[suffix]: https://raw.githubusercontent.com/ogbozoyan/vpn-split-tunneling/main/configs/v2box/suffix-deeplink.txt
+[cloudflare]: https://developers.cloudflare.com/1.1.1.1/infrastructure/network-operators/#available-endpoints
+[trust]: https://support.apple.com/guide/keychain-access/kyca11871/mac
